@@ -454,8 +454,9 @@
           if (data.yandexCard && data.yandexCard.ok) {
             const m = data.yandexCard.meta || {};
             const sem = data.yandexCard.semantics || {};
-            if (m.title && !pt.name) pt.name = m.title;
-            if (m.address && !pt.district) pt.district = m.address;
+            // Карточка — источник правды: имя и адрес берём из неё, а не из поля, оставшегося от прошлой проверки
+            if (m.title) pt.name = m.title;
+            if (m.address) pt.district = m.address;
             const detectedNiche = KartaEngine.detectNicheFromText([m.title, ...(m.categories || []), pt.name].filter(Boolean).join(' '));
             if (detectedNiche) pt.niche = detectedNiche;
             if (m.rating != null) pt.rating = Number(m.rating);
@@ -474,6 +475,16 @@
               if (tg) pt.tgContact = tg.href;
             }
             pt.unansweredRecent30d = Number(sem.unansweredRecent30d) || 0;
+            // Измеренное прямо из карточки: прайс, атрибуты, конкурент на карточке, «Хорошее место»
+            if (m.priceItems) { pt.priceItems = m.priceItems; pt.servicesUpdated = m.priceItems.count >= 2; pt.pricesMeasured = true; }
+            if (m.attributes) {
+              const kinds = (m.attributes.kinds || []).filter(k => !/групп|индивид/i.test(k));
+              pt.missingAttrs = [!(m.attributes.ages || []).length ? 'возраст' : '', !kinds.length ? 'вид занятий' : ''].filter(Boolean);
+            }
+            pt.competitorOnCard = m.competitorOnCard || '';
+            if (m.competitorOnCard) pt.hasCompetitorAds = true;
+            pt.goodPlaceYear = m.goodPlaceYear || '';
+            pt.verified = !!m.isVerified;
             pt.reviewSpike = detectReviewSpike(sem);
             pt.httpOnlyUrl = !!m.httpOnlyUrl;
             if (!m.hasBooking && Array.isArray(m.socialLinks) && m.socialLinks.some(s => /telegram|whatsapp|max|viber/i.test(s.type || '') && s.href)) pt.hasMessengerLink = true;
@@ -495,6 +506,31 @@
           } else if (!pt.yandexUrl) {
             pt.lookupOk = false;
             pt.lookupNotice = 'Показана базовая оценка — чтобы подтянуть точный рейтинг, отзывы и готовый QR-код, добавьте ссылку на Яндекс Карты или уточните 4 цифры в блоке ниже.';
+          }
+
+          if (data.mapsVisibility && data.mapsVisibility.ok) {
+            const mv = data.mapsVisibility;
+            pt.maps = mv;
+            const okR = (mv.rankings || []).filter(r => r.ok);
+            // Настоящий лидер района вместо ориентира ниши
+            // Лидер — тот, кто стоит выше вас по главному запросу (включая рекламу); если вы первые — ближайший сосед ниже
+            const r0 = okR[0];
+            const youIdx = r0.top.findIndex(x => x.isYou || x.isBrand);
+            const aboveList = (youIdx > 0 ? r0.top.slice(0, youIdx) : []).filter(x => !x.isBrand);
+            const leader = aboveList.length
+              ? aboveList.sort((a, b) => (b.reviewCount || 0) - (a.reviewCount || 0))[0]
+              : r0.top.filter(x => !x.isBrand)[youIdx >= 0 ? youIdx : 0];
+            if (leader && leader.reviewCount) { pt.leaderReviews = leader.reviewCount; pt.leaderName = leader.title; pt.leaderFromData = true; }
+            // Рубрика как у лидеров: сравниваем с первой рубрикой трёх первых соседей без рекламы
+            const myCats = new Set(((data.yandexCard && data.yandexCard.meta && data.yandexCard.meta.categories) || []).map(c => String(c).toLowerCase()));
+            const leadCats = okR.flatMap(r => r.top.filter(x => !x.isBrand && !x.isAd).slice(0, 3)).map(x => String((x.categories || [])[0] || '').toLowerCase()).filter(Boolean);
+            if (myCats.size && leadCats.length) pt.rubricMatchesLeaders = leadCats.some(c => myCats.has(c)) || [...myCats].some(c => leadCats.includes(c));
+            pt.rubricMeasured = !!(myCats.size && leadCats.length);
+            const own = (mv.brandCards || []).filter(c => c.sameNiche);
+            if (own.length >= 2) pt.brandSplit = { cards: own.length, ratingCount: mv.brandTotals.ratingCount, reviewCount: mv.brandTotals.reviewCount, list: own.slice(0, 6).map(c => `«${c.title}» (${String(c.address || '').replace(/^Москва,\s*/, '')}) — ${c.rating ? c.rating.toFixed(1) : 'без рейтинга'}, ${c.ratingCount || 0} ${plural(c.ratingCount || 0, 'оценка', 'оценки', 'оценок')}`) };
+            else pt.brandSplit = null;
+            const best = okR.filter(r => r.position).sort((a, b) => a.position - b.position)[0];
+            if (best) chips.push(`✓ В выдаче Карт «${best.query}»: ${best.position}-е место`);
           }
 
           if (data.twogis) {
@@ -523,10 +559,10 @@
     const cardData = pt.lookupOk || pastedDetected;
     if (!cardData) {
       ['reviews', 'verified', 'photosCount', 'hasNewsStories', 'hasOnlineBooking', 'rubricMatchesLeaders'].forEach(k => { unknown[k] = true; });
-    } else if (!pt.rubricMatchesLeaders) {
+    } else if (!pt.rubricMatchesLeaders && !pt.rubricMeasured) {
       unknown.rubricMatchesLeaders = true;
     }
-    if (!(pastedDetected && pastedPatch.servicesUpdated !== undefined)) unknown.servicesUpdated = true;
+    if (!pt.pricesMeasured && !(pastedDetected && pastedPatch.servicesUpdated !== undefined)) unknown.servicesUpdated = true;
     if (!pt.has2gisSynced) unknown.has2gisSynced = true;
     if (!pt.hasOtherDirs) unknown.hasOtherDirs = true;
     pt.unknown = unknown;
@@ -577,6 +613,44 @@
     }).join('');
   }
 
+  function plural(n, one, few, many) {
+    const a = Math.abs(n) % 100, b = a % 10;
+    if (a > 10 && a < 20) return many;
+    if (b > 1 && b < 5) return few;
+    if (b === 1) return one;
+    return many;
+  }
+
+  /* «Поиск глазами клиента»: живая выдача Карт по запросам без названия */
+  function renderMapsVisibility(pt) {
+    const sec = $('maps-vis-section');
+    if (!sec) return;
+    const mv = pt.maps;
+    const okR = mv && (mv.rankings || []).filter(r => r.ok);
+    if (!okR || !okR.length) { sec.classList.add('hidden'); return; }
+    sec.classList.remove('hidden');
+    const dt = mv.checkedAt ? new Date(mv.checkedAt).toLocaleDateString('ru-RU') : '';
+    $('maps-vis-note').textContent = `Снято ${dt} с точки на карте рядом с вами. Выдача зависит от того, где стоит человек, поэтому это срез, а не приговор.`;
+    $('maps-vis-queries').innerHTML = okR.map(r => {
+      const rows = r.top.slice(0, 6).map(x => `
+        <div class="mv-row ${x.isYou ? 'you' : ''} ${x.isBrand ? 'brand' : ''}">
+          <span class="n">${x.pos}</span>
+          <span>${esc(x.title)}${x.isAd ? '<span class="mv-ad">реклама</span>' : ''}${x.isYou ? ' <b>← вы</b>' : (x.isBrand ? ' <span class="hint">· ваша другая карточка</span>' : '')}</span>
+          <span class="r">${x.rating ? x.rating.toFixed(1) : '—'} · ${x.ratingCount || 0}</span>
+        </div>`).join('');
+      const verdict = r.position ? (r.position <= 3 ? `Вы на ${r.position}-м месте — хорошо` : `Вы на ${r.position}-м месте`) : (r.brandPosition ? `Показывается другая ваша карточка — ${r.brandPosition}-е место` : 'Вас нет в первых 15');
+      return `<div class="mv-query"><h4>«${esc(r.query)}»</h4>${rows}<div class="mv-verdict">${esc(verdict)}</div></div>`;
+    }).join('');
+    const own = (mv.brandCards || []).filter(c => c.sameNiche);
+    const ns = (mv.brandCards || []).filter(c => !c.sameNiche);
+    $('maps-vis-brand').innerHTML = own.length >= 2 || ns.length ? `
+      <div class="mv-brand">
+        <h4>${own.length >= 2 ? `У бренда ${own.length} ${plural(own.length, 'карточка', 'карточки', 'карточек')}: вместе ${mv.brandTotals.ratingCount} ${plural(mv.brandTotals.ratingCount, 'оценка', 'оценки', 'оценок')} и ${mv.brandTotals.reviewCount} ${plural(mv.brandTotals.reviewCount, 'отзыв', 'отзыва', 'отзывов')}` : 'Тёзки рядом'}</h4>
+        ${own.length >= 2 ? own.map(c => `<div class="mv-row ${c.isYou ? 'you' : 'brand'}"><span class="n">·</span><span>${esc(c.title)} <span class="hint">${esc(String(c.address || '').replace(/^Москва,\s*/, ''))}</span></span><span class="r">${c.rating ? c.rating.toFixed(1) : '—'} · ${c.ratingCount || 0}</span></div>`).join('') : ''}
+        ${ns.length ? `<p class="hint" style="margin-top:8px;">Тёзки другого профиля: ${ns.map(c => `«${esc(c.title)}» (${esc((c.categories || [])[0] || '')})`).join(', ')} — их путают с вами клиенты и нейросети.</p>` : ''}
+      </div>` : '';
+  }
+
   /* Мостик к оплате: не общие слова, а что именно получит эта точка — из её же цифр. */
   function renderPersonalCta(pt, audit) {
     const ul = $('cta-personal');
@@ -588,6 +662,7 @@
     if (pt.napConflict) items.push('<b>Где ещё расходятся телефон и адрес</b>: сайт, Яндекс, 2ГИС, Zoon — и что куда вписать.');
     if (pt.lookupOk && pt.reviewsCount > 0) items.push(`<b>Разбор ваших ${pt.reviewsCount} отзывов</b>: о чём клиенты пишут, о чём молчат и что попросить написать, чтобы вас советовали нейросети.`);
     items.push('<b>Кого Алиса и ChatGPT советуют вместо вас</b> по запросам вашего района — и с каких сайтов берут ответы.');
+    if (pt.brandSplit) items.push(`<b>Что делать с ${pt.brandSplit.cards} карточками бренда</b>: какую оставить главной, что закрыть, как не потерять отзывы.`);
     if (pt.reviewSpike) items.push('<b>Как собирать отзывы ровно</b>, чтобы Яндекс не скрывал их как пачку.');
     items.push('<b>Готовые файлы</b>: QR-стенд для отзывов, тексты для администратора, ссылка с UTM, план на 14 дней.');
     const ready = pt.lookupOk || unans || pt.napConflict;
@@ -824,7 +899,7 @@
     $('comp-desc').textContent = c.reviewGap === 0
       ? 'По числу отзывов вы на уровне лидера района — удерживайте регулярный поток!'
       : (safePt.leaderFromData
-        ? `Чтобы догнать лидера (${c.leaderReviews} отзывов), нужен белый поток ~${c.recommendedPace} отзывов в месяц.`
+        ? `Чтобы догнать ${safePt.leaderName ? `«${safePt.leaderName}», который выше вас в выдаче` : 'лидера'} (${c.leaderReviews} ${plural(c.leaderReviews, 'отзыв', 'отзыва', 'отзывов')}), нужен ровный поток ~${c.recommendedPace} отзывов в месяц.`
         : `У сильных карточек в вашей нише обычно от ${c.leaderReviews} отзывов. Чтобы выйти на этот уровень, нужен ровный поток ~${c.recommendedPace} отзывов в месяц. Число лидера своего района можно вписать в «Уточнить цифры».`);
     $('comp-stats').innerHTML = `
       <div class="stat-box"><span class="k">Ваши отзывы</span><span class="v">${safePt.reviewsCount}</span></div>
@@ -844,6 +919,7 @@
     `;
 
     renderPersonalCta(safePt, audit);
+    renderMapsVisibility(safePt);
     renderQrStudio(safePt, audit);
     if (!$('rep-kw').value && audit.niche.seoKeywords[0]) $('rep-kw').placeholder = audit.niche.seoKeywords[0];
     $('appeal-text').textContent = KartaEngine.generateAppealTemplate(safePt.name, '[дата и имя автора]');
