@@ -629,7 +629,7 @@
     $('maps-vis-note').textContent = `Снято ${dt} с точки на карте рядом с вами. Выдача зависит от того, где стоит человек, поэтому это срез, а не приговор.`;
     $('maps-vis-queries').innerHTML = okR.map(r => {
       const rows = r.top.slice(0, 6).map(x => `
-        <div class="mv-row ${x.isYou ? 'you' : ''} ${x.isBrand ? 'brand' : ''}">
+        <div class="mv-row ${x.isYou ? 'you' : ''} ${x.isBrand ? 'is-brand' : ''}">
           <span class="n">${x.pos}</span>
           <span>${esc(x.title)}${x.isAd ? '<span class="mv-ad">реклама</span>' : ''}${x.isYou ? ' <b>← вы</b>' : (x.isBrand ? ' <span class="hint">· ваша другая карточка</span>' : '')}</span>
           <span class="r">${x.rating ? x.rating.toFixed(1) : '—'} · ${x.ratingCount || 0}</span>
@@ -643,7 +643,7 @@
     $('maps-vis-brand').innerHTML = own.length >= 2 || ns.length ? `
       <div class="mv-brand">
         <h4>${own.length >= 2 ? `У бренда ${own.length} ${plural(own.length, 'карточка', 'карточки', 'карточек')}: вместе ${mv.brandTotals.ratingCount} ${plural(mv.brandTotals.ratingCount, 'оценка', 'оценки', 'оценок')} и ${mv.brandTotals.reviewCount} ${plural(mv.brandTotals.reviewCount, 'отзыв', 'отзыва', 'отзывов')}` : 'Тёзки рядом'}</h4>
-        ${own.length >= 2 ? own.map(c => `<div class="mv-row ${c.isYou ? 'you' : 'brand'}"><span class="n">·</span><span>${esc(c.title)} <span class="hint">${esc(String(c.address || '').replace(/^Москва,\s*/, ''))}</span></span><span class="r">${c.rating ? c.rating.toFixed(1) : '—'} · ${c.ratingCount || 0}</span></div>`).join('') : ''}
+        ${own.length >= 2 ? own.map(c => `<div class="mv-row ${c.isYou ? 'you' : 'is-brand'}"><span class="n">·</span><span>${esc(c.title)} <span class="hint">${esc(String(c.address || '').replace(/^Москва,\s*/, ''))}</span></span><span class="r">${c.rating ? c.rating.toFixed(1) : '—'} · ${c.ratingCount || 0}</span></div>`).join('') : ''}
         ${ns.length ? `<p class="hint" style="margin-top:8px;">Тёзки другого профиля: ${ns.map(c => `«${esc(c.title)}» (${esc((c.categories || [])[0] || '')})`).join(', ')} — их путают с вами клиенты и нейросети.</p>` : ''}
       </div>` : '';
   }
