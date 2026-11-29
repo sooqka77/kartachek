@@ -326,8 +326,15 @@
     syncTapChipsVisual();
   }
 
-  function syncPointFromManualForm() {
+  const UNKNOWN_BY_INPUT = {
+    'c-verified': 'verified', 'c-rubric': 'rubricMatchesLeaders', 'c-services': 'servicesUpdated',
+    'c-booking': 'hasOnlineBooking', 'c-news': 'hasNewsStories', 'c-2gis': 'has2gisSynced', 'c-dirs': 'hasOtherDirs',
+    'f-rating': 'reviews', 'f-reviews': 'reviews', 'f-recent30': 'reviews', 'f-reply-rate': 'reviews', 'f-photos': 'photosCount'
+  };
+
+  function syncPointFromManualForm(touchedId) {
     const pt = getPoint();
+    if (touchedId && pt.unknown && UNKNOWN_BY_INPUT[touchedId]) delete pt.unknown[UNKNOWN_BY_INPUT[touchedId]];
     const niche = KartaData.NICHES[$('f-niche').value] || KartaData.NICHES.other;
     pt.isDemo = false;
     pt.name = $('f-name').value.trim();
@@ -343,7 +350,8 @@
     pt.recentReviews30d = Math.max(0, parseInt($('f-recent30').value, 10) || 0);
     pt.replyRate = Math.min(100, Math.max(0, parseInt($('f-reply-rate').value, 10) || 0));
     pt.photosCount = Math.max(0, parseInt($('f-photos').value, 10) || 0);
-    pt.leaderReviews = Math.max(1, parseInt($('f-leader-reviews').value, 10) || niche.defaultLeaderReviews);
+    pt.leaderReviews = Math.max(1, parseInt($('f-leader-reviews').value, 10) || niche.benchLeaderReviews);
+    if (touchedId === 'f-leader-reviews') pt.leaderFromData = true;
     pt.avgCheck = Math.max(100, parseInt($('f-check').value, 10) || niche.defaultCheck);
     pt.ltvMonths = niche.defaultLtvMonths;
     pt.monthlyDemand = niche.defaultMonthlyDemand;
@@ -363,6 +371,17 @@
     return pt;
   }
 
+  /* Всплеск отзывов: за 30 дней пришло намного больше, чем в среднем раньше (Яндекс такие пачки фильтрует). */
+  function detectReviewSpike(sem) {
+    const recent = Number(sem && sem.recent30d) || 0;
+    const total = Number(sem && sem.totalParsed) || 0;
+    if (recent < 8 || !sem.oldestDate) return null;
+    const months = Math.max(1, Math.round((Date.now() - new Date(sem.oldestDate).getTime()) / (30.4 * 864e5)) - 1);
+    const prevAvg = Math.max(0, (total - recent) / months);
+    if (recent < Math.max(4, prevAvg * 4)) return null;
+    return { recent, prevAvg: Math.max(1, Math.round(prevAvg)) };
+  }
+
   async function runOneClickCardCheck() {
     const errEl = $('form-error');
     errEl.classList.add('hidden');
@@ -379,11 +398,13 @@
     }
 
     const pt = createBlankPoint();
+    let pastedDetected = false;
+    let pastedPatch = {};
 
     // Если пользователь вставил в поле ссылки целиком скопированный текст карточки — парсим его!
     if (rawUrlOrText.length > 140 || /\n/.test(rawUrlOrText)) {
       const parsed = KartaEngine.parsePastedCardText(rawUrlOrText);
-      if (parsed.detected) Object.assign(pt, parsed.patch);
+      if (parsed.detected) { Object.assign(pt, parsed.patch); pastedDetected = true; pastedPatch = parsed.patch; }
     } else if (/yandex\./i.test(rawUrlOrText)) {
       pt.yandexUrl = /^https?:\/\//i.test(rawUrlOrText) ? rawUrlOrText : 'https://' + rawUrlOrText;
     } else if (/2gis\./i.test(rawUrlOrText)) {
@@ -452,6 +473,10 @@
               const tg = m.socialLinks.find(s => /telegram/i.test(s.type || '') && s.href);
               if (tg) pt.tgContact = tg.href;
             }
+            pt.unansweredRecent30d = Number(sem.unansweredRecent30d) || 0;
+            pt.reviewSpike = detectReviewSpike(sem);
+            pt.httpOnlyUrl = !!m.httpOnlyUrl;
+            if (!m.hasBooking && Array.isArray(m.socialLinks) && m.socialLinks.some(s => /telegram|whatsapp|max|viber/i.test(s.type || '') && s.href)) pt.hasMessengerLink = true;
             pt.lookupOk = true;
             const unansNote = sem.unansweredRecent30d >= 2 ? ` ⚠ На ${sem.unansweredRecent30d} свежих отзывов за месяц нет ответа!` : '';
             pt.lookupNotice = `Данные загружены прямо с Яндекс Карт: рейтинг ${pt.rating}, ${pt.reviewsCount} отзывов (${pt.recentReviews30d} за 30 дней), ответы ${pt.replyRate}%.${unansNote}`;
@@ -460,6 +485,7 @@
             const yPh = String(m.phones?.[0] || '').replace(/\D/g, '').slice(-10);
             const sPhList = (data.siteReport?.phones || []).map(x => String(x).replace(/\D/g, '').slice(-10)).filter(Boolean);
             if (yPh.length === 10 && sPhList.length && !sPhList.includes(yPh)) {
+              pt.napConflict = { card: m.phones[0], site: data.siteReport.phones[0] };
               chips.push(`⚠ Разные телефоны: Я.Карты ${m.phones[0]} vs сайт ${data.siteReport.phones[0]}`);
             }
           } else if (pt.yandexUrl && data.yandexCard && data.yandexCard.captchaBlocked) {
@@ -492,6 +518,19 @@
       }
     }
 
+    // Что не удалось проверить автоматически — честно помечаем «не проверено», а не «дыра».
+    const unknown = {};
+    const cardData = pt.lookupOk || pastedDetected;
+    if (!cardData) {
+      ['reviews', 'verified', 'photosCount', 'hasNewsStories', 'hasOnlineBooking', 'rubricMatchesLeaders'].forEach(k => { unknown[k] = true; });
+    } else if (!pt.rubricMatchesLeaders) {
+      unknown.rubricMatchesLeaders = true;
+    }
+    if (!(pastedDetected && pastedPatch.servicesUpdated !== undefined)) unknown.servicesUpdated = true;
+    if (!pt.has2gisSynced) unknown.has2gisSynced = true;
+    if (!pt.hasOtherDirs) unknown.hasOtherDirs = true;
+    pt.unknown = unknown;
+
     if (!pt.name) pt.name = 'Ваша точка';
     if (!pt.city) pt.city = 'Москва';
     state.point = pt;
@@ -510,7 +549,21 @@
   function renderFindingsList(items) {
     if (!items.length) return '<p class="hint">В этой категории пунктов нет.</p>';
     return items.map(f => {
-      const tagLabel = f.level === 'red' ? 'Критично' : f.level === 'yellow' ? 'Улучшить' : 'Хорошо';
+      const tagLabel = f.level === 'red' ? 'Критично' : f.level === 'yellow' ? 'Улучшить' : f.level === 'unknown' ? 'Проверьте' : 'Хорошо';
+      if (f.level === 'unknown') {
+        const linkOnly = f.field === 'reviews' || f.field === 'photosCount';
+        return `
+        <div class="finding unknown">
+          <span class="f-tag unknown">${tagLabel}</span>
+          <div>
+            <h4>${esc(f.title)}</h4>
+            <p class="f-why">${esc(f.fix)}</p>
+            <div class="unk-actions">${linkOnly
+              ? `<button type="button" class="btn btn-outline btn-xs" data-unk-answer="link" data-unk-field="${esc(f.field)}">Вставить ссылку на карточку ↑</button>`
+              : `<button type="button" class="btn btn-outline btn-xs" data-unk-answer="yes" data-unk-field="${esc(f.field)}">Да</button><button type="button" class="btn btn-outline btn-xs" data-unk-answer="no" data-unk-field="${esc(f.field)}">Нет</button>`}</div>
+          </div>
+        </div>`;
+      }
       return `
         <div class="finding ${f.level}">
           <span class="f-tag ${f.level}">${tagLabel}</span>
@@ -522,6 +575,27 @@
         </div>
       `;
     }).join('');
+  }
+
+  /* Мостик к оплате: не общие слова, а что именно получит эта точка — из её же цифр. */
+  function renderPersonalCta(pt, audit) {
+    const ul = $('cta-personal');
+    const gen = $('cta-generic');
+    if (!ul) return;
+    const items = [];
+    const unans = Number(pt.unansweredRecent30d) || 0;
+    if (unans >= 2) items.push(`<b>Готовые ответы на ${unans} отзывов без ответа</b> — с услугой и районом. Копируете и вставляете.`);
+    if (pt.napConflict) items.push('<b>Где ещё расходятся телефон и адрес</b>: сайт, Яндекс, 2ГИС, Zoon — и что куда вписать.');
+    if (pt.lookupOk && pt.reviewsCount > 0) items.push(`<b>Разбор ваших ${pt.reviewsCount} отзывов</b>: о чём клиенты пишут, о чём молчат и что попросить написать, чтобы вас советовали нейросети.`);
+    items.push('<b>Кого Алиса и ChatGPT советуют вместо вас</b> по запросам вашего района — и с каких сайтов берут ответы.');
+    if (pt.reviewSpike) items.push('<b>Как собирать отзывы ровно</b>, чтобы Яндекс не скрывал их как пачку.');
+    items.push('<b>Готовые файлы</b>: QR-стенд для отзывов, тексты для администратора, ссылка с UTM, план на 14 дней.');
+    const ready = pt.lookupOk || unans || pt.napConflict;
+    ul.innerHTML = items.slice(0, 5).map(s => `<li>${s}</li>`).join('');
+    ul.classList.toggle('hidden', !ready);
+    if (gen) gen.classList.toggle('hidden', !!ready);
+    const h = ul.closest('section') && ul.closest('section').querySelector('h3');
+    if (h) h.textContent = ready ? `Что будет в полном отчёте по «${pt.name}»` : 'Получите пошаговый план, семантику 50 отзывов и готовый пакет внедрения за 15 минут';
   }
 
   function getQrTargetUrl(pt, audit) {
@@ -711,9 +785,18 @@
       <span class="t-pill red">● ${audit.counts.red} критично</span>
       <span class="t-pill yellow">● ${audit.counts.yellow} улучшить</span>
       <span class="t-pill green">● ${audit.counts.green} ок</span>
+      ${audit.counts.unknown ? `<span class="t-pill unknown">● ${audit.counts.unknown} проверить</span>` : ''}
     `;
 
     $('res-pillars').innerHTML = audit.pillars.map(pl => {
+      if (pl.max <= 0) {
+        return `
+        <div class="pillar-row">
+          <span>${esc(pl.label)}</span>
+          <div class="bar-track"></div>
+          <span class="mono" style="text-align:right;font-weight:700;color:var(--muted);">не проверено</span>
+        </div>`;
+      }
       const pct = Math.round((pl.score / pl.max) * 100);
       const cls = pct >= 75 ? 'good' : pct >= 45 ? 'mid' : 'bad';
       return `
@@ -725,9 +808,14 @@
       `;
     }).join('');
 
-    const topIssues = audit.findings.filter(f => f.level !== 'green').slice(0, 3);
-    $('top-findings').innerHTML = renderFindingsList(topIssues.length ? topIssues : audit.findings.slice(0, 3));
-    $('all-findings-label').textContent = `Показать все ${audit.findings.length} пунктов аудита (критично: ${audit.counts.red}, улучшить: ${audit.counts.yellow})`;
+    const topIssues = audit.findings.filter(f => f.level === 'red' || f.level === 'yellow').slice(0, 3);
+    const unknowns = audit.findings.filter(f => f.level === 'unknown');
+    $('top-findings').innerHTML = renderFindingsList(topIssues.length ? topIssues : audit.findings.slice(0, 3)) + (unknowns.length ? `
+      <div class="unk-box">
+        <h4 class="unk-title">Это мы не смогли проверить сами — ответьте, и индекс станет точнее</h4>
+        ${renderFindingsList(unknowns)}
+      </div>` : '');
+    $('all-findings-label').textContent = `Показать все ${audit.findings.length} пунктов аудита (критично: ${audit.counts.red}, улучшить: ${audit.counts.yellow}${audit.counts.unknown ? `, проверить: ${audit.counts.unknown}` : ''})`;
 
     const filtered = state.findingFilter === 'all' ? audit.findings : audit.findings.filter(f => f.level === state.findingFilter);
     $('res-findings').innerHTML = renderFindingsList(filtered);
@@ -735,10 +823,12 @@
     const c = audit.competitor;
     $('comp-desc').textContent = c.reviewGap === 0
       ? 'По числу отзывов вы на уровне лидера района — удерживайте регулярный поток!'
-      : `Чтобы догнать лидера (${c.leaderReviews} отзывов), нужен белый поток ~${c.recommendedPace} отзывов в месяц.`;
+      : (safePt.leaderFromData
+        ? `Чтобы догнать лидера (${c.leaderReviews} отзывов), нужен белый поток ~${c.recommendedPace} отзывов в месяц.`
+        : `У сильных карточек в вашей нише обычно от ${c.leaderReviews} отзывов. Чтобы выйти на этот уровень, нужен ровный поток ~${c.recommendedPace} отзывов в месяц. Число лидера своего района можно вписать в «Уточнить цифры».`);
     $('comp-stats').innerHTML = `
       <div class="stat-box"><span class="k">Ваши отзывы</span><span class="v">${safePt.reviewsCount}</span></div>
-      <div class="stat-box"><span class="k">Лидер района</span><span class="v">${c.leaderReviews}</span></div>
+      <div class="stat-box"><span class="k">${safePt.leaderFromData ? 'Лидер района' : 'Ориентир ниши'}</span><span class="v">${c.leaderReviews}</span></div>
       <div class="stat-box highlight"><span class="k">Разрыв</span><span class="v">−${c.reviewGap}</span></div>
       <div class="stat-box"><span class="k">Срок догона</span><span class="v">${c.monthsToCatch ? c.monthsToCatch + ' мес' : 'В топе'}</span></div>
     `;
@@ -753,6 +843,7 @@
       <div class="stat-box"><span class="k">Потеря с учётом LTV</span><span class="v">${fmtRub(r.missedLtvRev)}</span></div>
     `;
 
+    renderPersonalCta(safePt, audit);
     renderQrStudio(safePt, audit);
     if (!$('rep-kw').value && audit.niche.seoKeywords[0]) $('rep-kw').placeholder = audit.niche.seoKeywords[0];
     $('appeal-text').textContent = KartaEngine.generateAppealTemplate(safePt.name, '[дата и имя автора]');
@@ -834,8 +925,27 @@
       $('smart-input-card').scrollIntoView({ behavior: 'smooth', block: 'center' });
     });
 
-    $('audit-form').addEventListener('input', () => { syncPointFromManualForm(); renderAll(); });
-    $('audit-form').addEventListener('change', () => { syncPointFromManualForm(); renderAll(); });
+    $('audit-form').addEventListener('input', (e) => { syncPointFromManualForm(e.target && e.target.id); renderAll(); });
+    $('audit-form').addEventListener('change', (e) => { syncPointFromManualForm(e.target && e.target.id); renderAll(); });
+    // Ответы «Да / Нет» на пункты, которые не удалось проверить автоматически
+    document.addEventListener('click', (e) => {
+      const b = e.target.closest && e.target.closest('[data-unk-answer]');
+      if (!b) return;
+      const field = b.getAttribute('data-unk-field');
+      const pt = getPoint();
+      if (field === 'reviews' || field === 'photosCount') {
+        const box = $('quick-url');
+        if (box) { box.scrollIntoView({ behavior: 'smooth', block: 'center' }); box.focus(); }
+        return;
+      }
+      pt[field] = b.getAttribute('data-unk-answer') === 'yes';
+      if (pt.unknown) delete pt.unknown[field];
+      saveState();
+      populateFormFromPoint(pt);
+      renderAll();
+      trackEvent('unknown_answer', { field, answer: b.getAttribute('data-unk-answer') });
+      showToast('Учли — индекс пересчитан');
+    });
 
     $('roi-check-slider').addEventListener('input', (e) => {
       const val = parseInt(e.target.value, 10) || 5000;
