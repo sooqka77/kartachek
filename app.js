@@ -589,15 +589,11 @@
       if (f.level === 'unknown') {
         const linkOnly = f.field === 'reviews' || f.field === 'photosCount';
         return `
-        <div class="finding unknown">
-          <span class="f-tag unknown">${tagLabel}</span>
-          <div>
-            <h4>${esc(f.title)}</h4>
-            <p class="f-why">${esc(f.fix)}</p>
-            <div class="unk-actions">${linkOnly
-              ? `<button type="button" class="btn btn-outline btn-xs" data-unk-answer="link" data-unk-field="${esc(f.field)}">Вставить ссылку на карточку ↑</button>`
-              : `<button type="button" class="btn btn-outline btn-xs" data-unk-answer="yes" data-unk-field="${esc(f.field)}">Да</button><button type="button" class="btn btn-outline btn-xs" data-unk-answer="no" data-unk-field="${esc(f.field)}">Нет</button>`}</div>
-          </div>
+        <div class="unk-row">
+          <div class="unk-q"><b>${esc(f.title)}</b><span>${esc(f.fix)}</span></div>
+          <div class="unk-actions">${linkOnly
+            ? `<button type="button" class="btn btn-outline btn-xs" data-unk-answer="link" data-unk-field="${esc(f.field)}">Вставить ссылку ↑</button>`
+            : `<button type="button" class="btn btn-outline btn-xs" data-unk-answer="yes" data-unk-field="${esc(f.field)}">Да</button><button type="button" class="btn btn-outline btn-xs" data-unk-answer="no" data-unk-field="${esc(f.field)}">Нет</button>`}</div>
         </div>`;
       }
       return `
@@ -605,8 +601,8 @@
           <span class="f-tag ${f.level}">${tagLabel}</span>
           <div>
             <h4>${esc(f.title)}</h4>
-            <p class="f-why">${esc(f.why)}</p>
             <div class="f-fix"><b>Что сделать:</b> ${esc(f.fix)}</div>
+            ${f.why ? `<details class="f-more"><summary>Почему это важно</summary><p class="f-why">${esc(f.why)}</p></details>` : ''}
           </div>
         </div>
       `;
@@ -638,8 +634,9 @@
           <span>${esc(x.title)}${x.isAd ? '<span class="mv-ad">реклама</span>' : ''}${x.isYou ? ' <b>← вы</b>' : (x.isBrand ? ' <span class="hint">· ваша другая карточка</span>' : '')}</span>
           <span class="r">${x.rating ? x.rating.toFixed(1) : '—'} · ${x.ratingCount || 0}</span>
         </div>`).join('');
-      const verdict = r.position ? (r.position <= 3 ? `Вы на ${r.position}-м месте — хорошо` : `Вы на ${r.position}-м месте`) : (r.brandPosition ? `Показывается другая ваша карточка — ${r.brandPosition}-е место` : 'Вас нет в первых 15');
-      return `<div class="mv-query"><h4>«${esc(r.query)}»</h4>${rows}<div class="mv-verdict">${esc(verdict)}</div></div>`;
+      const vCls = r.position ? (r.position <= 3 ? 'ok' : 'mid') : (r.brandPosition ? 'mid' : 'bad');
+      const vTxt = r.position ? `${r.position}-е место` : (r.brandPosition ? `другая ваша карточка, ${r.brandPosition}-е` : 'нет в первых 15');
+      return `<div class="mv-query ${vCls}"><div class="mv-head"><h4>«${esc(r.query)}»</h4><span class="mv-pill ${vCls}">${esc(vTxt)}</span></div>${rows}</div>`;
     }).join('');
     const own = (mv.brandCards || []).filter(c => c.sameNiche);
     const ns = (mv.brandCards || []).filter(c => !c.sameNiche);
@@ -845,7 +842,9 @@
       ? `✓ Найден 2ГИС ID ${audit.urls.gisFirmId} — ссылка готова`
       : 'Для QR-стенда и отзывов 2ГИС';
 
-    $('res-point-title').textContent = safePt.name + (safePt.district ? ` · ${safePt.district}` : (safePt.city ? ` · ${safePt.city}` : ''));
+    $('res-point-title').textContent = safePt.name;
+    const addrEl = $('res-point-addr');
+    if (addrEl) addrEl.textContent = String(safePt.district || safePt.city || '').replace(/^Москва,\s*/, '');
     $('res-score').textContent = audit.totalScore;
     const badge = $('res-status-badge');
     badge.textContent = audit.status.label;
@@ -885,14 +884,16 @@
 
     const topIssues = audit.findings.filter(f => f.level === 'red' || f.level === 'yellow').slice(0, 3);
     const unknowns = audit.findings.filter(f => f.level === 'unknown');
-    $('top-findings').innerHTML = renderFindingsList(topIssues.length ? topIssues : audit.findings.slice(0, 3)) + (unknowns.length ? `
-      <div class="unk-box">
-        <h4 class="unk-title">Это мы не смогли проверить сами — ответьте, и индекс станет точнее</h4>
-        ${renderFindingsList(unknowns)}
-      </div>` : '');
+    $('top-findings').innerHTML = renderFindingsList(topIssues.length ? topIssues : audit.findings.filter(f => f.level !== 'unknown').slice(0, 3));
+    const unkSec = $('unk-section');
+    if (unkSec) {
+      unkSec.classList.toggle('hidden', !unknowns.length);
+      $('unk-list').innerHTML = unknowns.length ? renderFindingsList(unknowns) : '';
+    }
     $('all-findings-label').textContent = `Показать все ${audit.findings.length} пунктов аудита (критично: ${audit.counts.red}, улучшить: ${audit.counts.yellow}${audit.counts.unknown ? `, проверить: ${audit.counts.unknown}` : ''})`;
 
-    const filtered = state.findingFilter === 'all' ? audit.findings : audit.findings.filter(f => f.level === state.findingFilter);
+    const listed = audit.findings.filter(f => f.level !== 'unknown');
+    const filtered = state.findingFilter === 'all' ? listed : listed.filter(f => f.level === state.findingFilter);
     $('res-findings').innerHTML = renderFindingsList(filtered);
 
     const c = audit.competitor;

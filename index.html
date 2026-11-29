@@ -119,8 +119,8 @@
         <section class="card" id="results-section">
           <div class="card-head">
             <div>
-              <span class="eyebrow">Результат проверки карточки</span>
               <h2 style="font-size:22px;" id="res-point-title">Индекс здоровья карточки</h2>
+              <p class="hint" id="res-point-addr" style="margin-top:2px;"></p>
             </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;" class="no-print">
               <button type="button" class="btn btn-outline btn-sm" id="btn-new-check">Проверить другую точку</button>
@@ -152,42 +152,10 @@
           </div>
         </section>
 
-        <!-- 1б. ПОИСК ГЛАЗАМИ КЛИЕНТА: живая выдача Яндекс Карт рядом с точкой -->
-        <section class="card hidden" id="maps-vis-section">
-          <span class="eyebrow">Поиск глазами клиента · Яндекс Карты</span>
-          <h2 style="font-size:20px;">Что видит человек рядом, когда ищет без вашего названия</h2>
-          <p class="hint" id="maps-vis-note" style="margin-top:4px;"></p>
-          <div class="maps-vis-grid" id="maps-vis-queries"></div>
-          <div id="maps-vis-brand"></div>
-        </section>
-
-        <!-- 2. ПОТЕРИ ВЫРУЧКИ И РАЗРЫВ С ЛИДЕРОМ -->
-        <section class="split-2">
-          <div class="card">
-            <span class="eyebrow">Упущенная выручка</span>
-            <h3 style="font-size:18px;">Сколько клиентов уходит к соседям</h3>
-            <p class="hint" style="margin-top:4px;">Подкрутите ваш средний чек — расчёт обновится сразу.</p>
-            <div class="roi-slider-row">
-              <label for="roi-check-slider" style="font-size:14px;font-weight:600;">Средний чек:</label>
-              <input type="range" id="roi-check-slider" min="500" max="25000" step="500" value="5000">
-              <span class="mono" style="font-weight:800;min-width:86px;text-align:right;" id="roi-check-label">5 000 ₽</span>
-            </div>
-            <div class="stat-grid" id="roi-stats"></div>
-          </div>
-
-          <div class="card">
-            <span class="eyebrow">Отрыв от лидера района</span>
-            <h3 style="font-size:18px;">План догона по отзывам</h3>
-            <p class="hint" id="comp-desc" style="margin-top:4px;"></p>
-            <div class="stat-grid" id="comp-stats"></div>
-          </div>
-        </section>
-
         <!-- 3. ГЛАВНЫЕ ДЫРЫ (ТОП-3 СРАЗУ + ВСЕ ПО КЛИКУ) -->
         <section class="card">
           <div class="card-head">
             <div>
-              <span class="eyebrow">Где карточка теряет звонки и маршруты</span>
               <h2 style="font-size:20px;">Что исправить в первую очередь</h2>
             </div>
           </div>
@@ -208,9 +176,16 @@
           </details>
         </section>
 
+        <!-- 1б. ПОИСК ГЛАЗАМИ КЛИЕНТА: живая выдача Яндекс Карт рядом с точкой -->
+        <section class="card hidden" id="maps-vis-section">
+          <h2 style="font-size:20px;">Что видит человек рядом в Яндекс Картах, когда ищет без вашего названия</h2>
+          <p class="hint" id="maps-vis-note" style="margin-top:4px;"></p>
+          <div class="maps-vis-grid" id="maps-vis-queries"></div>
+          <div id="maps-vis-brand"></div>
+        </section>
+
         <!-- 4. ЯСНЫЙ ПЕРЕХОД К ОПЛАТЕ ПРЯМО ПОСЛЕ РЕЗУЛЬТАТА -->
         <section class="result-cta-card no-print">
-          <span class="pill" style="align-self:flex-start;background:rgba(255,255,255,0.12);border-color:rgba(255,255,255,0.2);color:#FFFFFF;">СЛЕДУЮЩИЙ ШАГ · ПОЛНЫЙ РАЗБОР И ГОТОВЫЕ МАТЕРИАЛЫ</span>
           <h3>Получите пошаговый план, семантику 50 отзывов и готовый пакет внедрения за 15 минут</h3>
           <p id="cta-generic">Соберём разбор вашей карточки + видимость в ИИ (Алиса, GigaChat, ChatGPT), сравним с 3–5 соседями и выдадим готовый QR-стенд, 3 скрипта админу, переписанный прайс с UTM и план на 14 дней.</p>
           <ul class="cta-personal hidden" id="cta-personal"></ul>
@@ -219,6 +194,33 @@
             <button type="button" class="btn btn-light" data-order-plan="Рекомендации по 1 каналу (250 ₽ · 1 точка)">Рекомендации по картам + QR — 250 ₽</button>
             <a class="btn btn-ghost-dark btn-sm" href="https://neiroscan.ru/konstrukterra.html" target="_blank" rel="noopener">Пример PRO-отчёта ↗</a>
           </div>
+        </section>
+
+        <!-- 2. ПОТЕРИ ВЫРУЧКИ И РАЗРЫВ С ЛИДЕРОМ -->
+        <section class="split-2">
+          <div class="card">
+            <h3 style="font-size:18px;">Сколько клиентов уходит к соседям</h3>
+            <p class="hint" style="margin-top:4px;">Подкрутите ваш средний чек — расчёт обновится сразу.</p>
+            <div class="roi-slider-row">
+              <label for="roi-check-slider" style="font-size:14px;font-weight:600;">Средний чек:</label>
+              <input type="range" id="roi-check-slider" min="500" max="25000" step="500" value="5000">
+              <span class="mono" style="font-weight:800;min-width:86px;text-align:right;" id="roi-check-label">5 000 ₽</span>
+            </div>
+            <div class="stat-grid" id="roi-stats"></div>
+          </div>
+
+          <div class="card">
+            <h3 style="font-size:18px;">План догона по отзывам</h3>
+            <p class="hint" id="comp-desc" style="margin-top:4px;"></p>
+            <div class="stat-grid" id="comp-stats"></div>
+          </div>
+        </section>
+
+        <!-- 4б. ЧТО НЕ ПРОВЕРИЛИ САМИ: короткие вопросы «да / нет» -->
+        <section class="card hidden" id="unk-section">
+          <h2 style="font-size:18px;">Уточните пару пунктов — индекс станет точнее</h2>
+          <p class="hint" style="margin-top:2px;">Это мы не смогли проверить автоматически.</p>
+          <div class="unk-list" id="unk-list"></div>
         </section>
 
         <!-- 5. ДЕТАЛИ И ИНСТРУМЕНТЫ (В АККУРАТНЫХ СВЁРНУТЫХ БЛОКАХ) -->

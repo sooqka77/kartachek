@@ -560,10 +560,16 @@
     const levelOrder = { red: 0, yellow: 1, unknown: 2, green: 3 };
     findings.sort((a, b) => levelOrder[a.level] - levelOrder[b.level] || b.impactPts - a.impactPts);
 
-    const status =
+    let status =
       totalScore >= 80 ? { code: 'good', label: 'Сильная карточка', summary: 'Фундамент собран хорошо — пора дожимать конверсию, 2ГИС и масштаб.' } :
       totalScore >= 55 ? { code: 'mid', label: 'Есть утечка клиентов', summary: 'Карточка работает вполсилы: несколько конкретных дыр отдают горячих клиентов соседям.' } :
       { code: 'bad', label: 'Критическая потеря трафика', summary: 'В своём районе вы почти невидимы. Платить за рекламу сейчас рано — сначала чиним базу за 14 дней.' };
+
+    // Карточка может быть сильной, но её не находят по главному запросу рядом — это важнее индекса
+    const lostQuery = point.maps && Array.isArray(point.maps.rankings) ? point.maps.rankings.find(r => r.ok && !r.position && !r.brandPosition) : null;
+    if (lostQuery && status.code === 'good') {
+      status = { code: 'mid', label: 'Карточку не находят', summary: `Сама карточка собрана хорошо, но по запросу «${lostQuery.query}» её нет в первых 15 — родитель выбирает из тех, кто выше. Чинить нужно видимость, а не витрину.` };
+    }
 
     // Разрыв с конкурентом
     const reviewGap = Math.max(0, leaderReviews - reviewsCount);
