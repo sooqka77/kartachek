@@ -513,6 +513,9 @@
     if (point.goodPlaceYear) {
       pushFinding('green', 'Упаковка', `Знак «Хорошее место ${point.goodPlaceYear}»`, 'Яндекс отмечает места, которые выбирают и хвалят.', 'Упомянуть знак на сайте и в соцсетях со ссылкой на карточку.', 0);
     }
+    if (point.maps && point.maps.nameSearch && point.maps.nameSearch.ok === false && point.maps.nameSearch.shown) {
+      pushFinding('red', 'Защита', `По вашему названию Карты показывают другую организацию — ${point.maps.nameSearch.shown}`, 'Человек, который услышал о вас и набрал название, попадает не к вам. Яндекс может принимать редкое название за опечатку.', 'Яндекс Бизнес → другие названия: добавить вариант с пояснением («детский центр …»), латиницей и с частыми опечатками. Написать в поддержку с этим примером поиска.', 6);
+    }
     if (point.maps && Array.isArray(point.maps.rankings)) {
       for (const r of point.maps.rankings) {
         if (!r.ok) continue;
