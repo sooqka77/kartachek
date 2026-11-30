@@ -634,8 +634,8 @@
           <span>${esc(x.title)}${x.isAd ? '<span class="mv-ad">реклама</span>' : ''}${x.isYou ? ' <b>← вы</b>' : (x.isBrand ? ' <span class="hint">· ваша другая карточка</span>' : '')}</span>
           <span class="r">${x.rating ? x.rating.toFixed(1) : '—'} · ${x.ratingCount || 0}</span>
         </div>`).join('');
-      const vCls = r.position ? (r.position <= 3 ? 'ok' : 'mid') : (r.brandPosition ? 'mid' : 'bad');
-      const vTxt = r.position ? `${r.position}-е место` : (r.brandPosition ? `другая ваша карточка, ${r.brandPosition}-е` : 'нет в первых 15');
+      const vCls = r.position ? (r.youIsAd ? 'mid' : (r.position <= 3 ? 'ok' : 'mid')) : (r.brandPosition ? 'mid' : 'bad');
+      const vTxt = r.position ? (r.youIsAd ? `${r.position}-е — за рекламу` : `${r.position}-е место`) : (r.brandPosition ? `другая ваша карточка, ${r.brandPosition}-е` : 'нет в первых 15');
       return `<div class="mv-query ${vCls}"><div class="mv-head"><h4>«${esc(r.query)}»</h4><span class="mv-pill ${vCls}">${esc(vTxt)}</span></div>${rows}</div>`;
     }).join('');
     const own = (mv.brandCards || []).filter(c => c.sameNiche);
