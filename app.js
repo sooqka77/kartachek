@@ -465,6 +465,8 @@
             if (sem.replyRate != null) pt.replyRate = Number(sem.replyRate);
             if (m.photoCount != null) pt.photosCount = Number(m.photoCount);
             if (m.hasBooking) pt.hasOnlineBooking = true;
+            pt.bookingOnlyInAd = !!m.bookingOnlyInAd;
+            pt.bookingButton = m.bookingButton || '';
             if (m.hasStories) pt.hasNewsStories = true;
             if (m.hasCompetitorAds) pt.hasCompetitorAds = true;
             if (m.isVerified || m.hasGoodPlace) pt.verified = true;
