@@ -475,6 +475,9 @@
               if (tg) pt.tgContact = tg.href;
             }
             pt.unansweredRecent30d = Number(sem.unansweredRecent30d) || 0;
+            // Для превью полного отчёта: реальные отзывы без ответа и темы отзывов этой точки
+            pt.unansweredSample = (sem.unansweredReviews || []).slice(0, 4).map(r => ({ author: r.author || '', rating: r.rating, text: String(r.text || '').slice(0, 160) }));
+            pt.themes = { strong: (sem.strongThemes || []).slice(0, 3), gap: (sem.gapThemes || []).slice(0, 4), total: Number(sem.totalParsed) || 0 };
             // Измеренное прямо из карточки: прайс, атрибуты, конкурент на карточке, «Хорошее место»
             if (m.priceItems) { pt.priceItems = m.priceItems; pt.servicesUpdated = m.priceItems.count >= 2; pt.pricesMeasured = true; }
             if (m.attributes) {
@@ -615,6 +618,49 @@
     if (b > 1 && b < 5) return few;
     if (b === 1) return one;
     return many;
+  }
+
+  /* Превью полного отчёта: на данных самой точки, первое видно, остальное под замком.
+   * Принцип как у Grammarly: показать человеку его же «ещё N», а не общие обещания. */
+  function renderLockedPreview(pt, audit) {
+    const sec = $('locked-section');
+    if (!sec) return;
+    const cards = [];
+    let hidden = 0;
+    const lock = '<span class="lk-badge">в полном отчёте</span>';
+    const first = (s) => String(s || '').trim().split(/\s+/)[0] || '';
+    const unans = (pt.unansweredSample || []);
+    if (unans.length) {
+      const r0 = unans[0];
+      const name = /^[А-ЯЁA-Z][а-яёa-z-]+$/.test(first(r0.author)) ? first(r0.author) + ', ' : '';
+      const rest = unans.slice(1).map(r => `<div class="lk-item"><b>${esc(first(r.author) || 'Клиент')} · ${esc(String(r.rating || ''))}★</b><span>«${esc(r.text.slice(0, 90))}…»</span></div>`).join('');
+      hidden += Math.max(0, (Number(pt.unansweredRecent30d) || unans.length) - 1);
+      cards.push(`<div class="lk-card"><div class="lk-head"><h3>Ответы на ${Number(pt.unansweredRecent30d) || unans.length} отзывов без ответа</h3>${lock}</div>
+        <div class="lk-item lk-open"><b>${esc(first(r0.author) || 'Клиент')} · ${esc(String(r0.rating || ''))}★</b><span>«${esc(r0.text.slice(0, 110))}${r0.text.length > 110 ? '…' : ''}»</span>
+        <em>↳ ${esc(name)}спасибо, что написали! Рады, что всё понравилось в «${esc(pt.name)}»…</em></div>
+        <div class="lk-blur" aria-hidden="true">${rest || '<div class="lk-item"><b>Ответ</b><span>…</span></div>'}</div></div>`);
+    }
+    const th = pt.themes || {};
+    if ((th.strong || []).length || (th.gap || []).length) {
+      const s0 = (th.strong || [])[0];
+      const gaps = (th.gap || []).map(g => `<div class="lk-bar"><span>${esc(g.label)}</span><i style="width:${Math.max(4, g.pct)}%"></i></div>`).join('');
+      hidden += (th.gap || []).length;
+      cards.push(`<div class="lk-card"><div class="lk-head"><h3>Разбор ваших ${th.total || pt.reviewsCount || ''} отзывов</h3>${lock}</div>
+        ${s0 ? `<div class="lk-item lk-open"><b>Сильнее всего звучит</b><span>${esc(s0.label)} — ${s0.pct}% отзывов</span></div>` : ''}
+        <div class="lk-item"><b>О чём клиенты молчат — и что попросить написать</b></div>
+        <div class="lk-blur" aria-hidden="true">${gaps}</div></div>`);
+    }
+    const plan = (audit.plan14 || []).slice(0, 6);
+    if (plan.length) {
+      hidden += plan.length - 1;
+      cards.push(`<div class="lk-card"><div class="lk-head"><h3>План на 14 дней</h3>${lock}</div>
+        <div class="lk-item lk-open"><b>${esc(plan[0].day)}</b><span>${esc(plan[0].title)}</span></div>
+        <div class="lk-blur" aria-hidden="true">${plan.slice(1).map(s => `<div class="lk-item"><b>${esc(s.day)}</b><span>${esc(s.title)}</span></div>`).join('')}</div></div>`);
+    }
+    sec.classList.toggle('hidden', cards.length < 2);
+    $('locked-grid').innerHTML = cards.join('');
+    $('locked-sub').textContent = hidden > 0 ? `Ещё ${hidden} ${plural(hidden, 'пункт', 'пункта', 'пунктов')} по вашей точке под замком: ответы на отзывы, находки, шаги плана. Первое видно целиком, чтобы было понятно, что внутри.` : 'Первое видно целиком, остальное — в полном отчёте.';
+    trackEvent('locked_preview_shown', { cards: cards.length, hidden });
   }
 
   /* «Поиск глазами клиента»: живая выдача Карт по запросам без названия */
@@ -921,6 +967,7 @@
 
     renderPersonalCta(safePt, audit);
     renderMapsVisibility(safePt);
+    renderLockedPreview(safePt, audit);
     renderQrStudio(safePt, audit);
     if (!$('rep-kw').value && audit.niche.seoKeywords[0]) $('rep-kw').placeholder = audit.niche.seoKeywords[0];
     $('appeal-text').textContent = KartaEngine.generateAppealTemplate(safePt.name, '[дата и имя автора]');
