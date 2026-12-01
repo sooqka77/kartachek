@@ -294,7 +294,6 @@
 
   function populateFormFromPoint(pt) {
     $('quick-url').value = pt.yandexUrl || pt.gisUrl || '';
-    $('quick-name').value = [pt.name, pt.city].filter(Boolean).join(', ');
     $('quick-site').value = pt.siteUrl || '';
 
     $('f-name').value = pt.name || '';
@@ -387,11 +386,12 @@
     errEl.classList.add('hidden');
 
     const rawUrlOrText = ($('quick-url').value || '').trim();
-    const rawNameCity = ($('quick-name').value || '').trim();
     let rawSite = ($('quick-site').value || '').trim();
+    // В главное поле можно вставить и название с городом: «Инжинириум, Москва» — карточку найдём сами
+    let rawNameCity = '';
 
-    if (!rawUrlOrText && !rawNameCity && !rawSite) {
-      errEl.textContent = 'Вставьте ссылку на Яндекс Карты / 2ГИС или введите название компании и город.';
+    if (!rawUrlOrText && !rawSite) {
+      errEl.textContent = 'Вставьте ссылку на свою точку в Яндекс Картах — или напишите название и город.';
       errEl.classList.remove('hidden');
       $('quick-url').focus();
       return;
@@ -411,8 +411,8 @@
       pt.gisUrl = /^https?:\/\//i.test(rawUrlOrText) ? rawUrlOrText : 'https://' + rawUrlOrText;
     } else if (rawUrlOrText && /\.[a-zа-яё]{2,}/i.test(rawUrlOrText) && !rawSite) {
       rawSite = rawUrlOrText;
-    } else if (rawUrlOrText && !rawNameCity) {
-      pt.name = rawUrlOrText;
+    } else if (rawUrlOrText) {
+      rawNameCity = rawUrlOrText;
     }
 
     if (rawNameCity) {
@@ -427,14 +427,14 @@
 
     const btn = $('btn-check-card-now');
     btn.disabled = true;
-    btn.textContent = 'Проверяем карточку на картах и сайте...';
+    btn.textContent = 'Проверяем…';
     const chips = [];
 
     const api = getBackendUrl();
     if (api && (pt.yandexUrl || pt.name || pt.siteUrl)) {
       try {
         const ctrl = new AbortController();
-        const t = setTimeout(() => ctrl.abort(), 16000);
+        const t = setTimeout(() => ctrl.abort(), 28000);
         const r = await fetch(`${api}/api/geo/lookup`, {
           method: 'POST',
           signal: ctrl.signal,
@@ -457,6 +457,10 @@
             // Карточка — источник правды: имя и адрес берём из неё, а не из поля, оставшегося от прошлой проверки
             if (m.title) pt.name = m.title;
             if (m.address) pt.district = m.address;
+            if (m.locality && !pt.city) pt.city = m.locality;
+            // Карточку нашли сами (по названию или сайту) — запоминаем ссылку и как нашли
+            if (!pt.yandexUrl && m.orgId) pt.yandexUrl = `https://yandex.ru/maps/org/${m.orgId}/`;
+            pt.cardMatch = data.cardMatch || null;
             const detectedNiche = KartaEngine.detectNicheFromText([m.title, ...(m.categories || []), pt.name].filter(Boolean).join(' '));
             if (detectedNiche) pt.niche = detectedNiche;
             if (m.rating != null) pt.rating = Number(m.rating);
@@ -582,7 +586,7 @@
 
     $('paste-signals').innerHTML = chips.map(s => `<span class="sig-chip ${s.startsWith('⚠') ? 'warn' : ''}">${esc(s)}</span>`).join('');
     btn.disabled = false;
-    btn.textContent = 'Проверить карточку бесплатно →';
+    btn.innerHTML = 'Проверить <span aria-hidden="true">→</span>';
     showToast('Проверка карточки готова!');
     $('results-section').scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
@@ -864,6 +868,8 @@
   }
 
   function renderAll() {
+    const hx = document.getElementById('hx');
+    if (hx) hx.classList.toggle('hx-has-result', !!state.hasRunCheck);
     const ws = $('results-workspace');
     ws.classList.toggle('hidden', !state.hasRunCheck);
     if (!state.hasRunCheck) return;
@@ -892,7 +898,14 @@
 
     $('res-point-title').textContent = safePt.name;
     const addrEl = $('res-point-addr');
-    if (addrEl) addrEl.textContent = String(safePt.district || safePt.city || '').replace(/^Москва,\s*/, '');
+    if (addrEl) {
+      const addr = String(safePt.district || safePt.city || '').replace(/^Москва,\s*/, '');
+      const cm = pt.cardMatch;
+      const how = !cm ? '' : cm.source === 'site_link' ? 'Карточку нашли по ссылке на вашем сайте.'
+        : cm.source === 'domain' ? (cm.confidence === 'high' ? 'Карточку нашли по адресу сайта.' : `По адресу сайта в Картах ${cm.candidates.length} ${plural(cm.candidates.length, 'точка', 'точки', 'точек')} — проверили первую.`)
+        : 'Карточку нашли по названию — проверьте, что это вы.';
+      addrEl.innerHTML = esc(addr) + (how ? ` <span class="found-note">${esc(how)} <button type="button" class="link-btn" data-wrong-point>Не та точка? Вставьте ссылку</button></span>` : '');
+    }
     $('res-score').textContent = audit.totalScore;
     const badge = $('res-status-badge');
     badge.textContent = audit.status.label;
@@ -1047,14 +1060,21 @@
       populateFormFromPoint(state.point);
       $('paste-signals').innerHTML = '';
       renderAll();
-      $('quick-url').focus();
-      $('smart-input-card').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      $('quick-url').value = '';
+      $('quick-site').value = '';
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      setTimeout(() => $('quick-url').focus(), 350);
     });
 
     $('audit-form').addEventListener('input', (e) => { syncPointFromManualForm(e.target && e.target.id); renderAll(); });
     $('audit-form').addEventListener('change', (e) => { syncPointFromManualForm(e.target && e.target.id); renderAll(); });
     // Ответы «Да / Нет» на пункты, которые не удалось проверить автоматически
     document.addEventListener('click', (e) => {
+      if (e.target.closest && e.target.closest('[data-wrong-point]')) {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        setTimeout(() => { const q = $('quick-url'); q.focus(); q.select(); }, 350);
+        return;
+      }
       const b = e.target.closest && e.target.closest('[data-unk-answer]');
       if (!b) return;
       const field = b.getAttribute('data-unk-field');
@@ -1225,6 +1245,15 @@
       fetch(`${api}/health`).then(r => r.json()).then(h => { payOnline = !!(h && h.payments && h.payments.yookassa); }).catch(() => {});
     })();
 
+    // Что покупают: название, цена и что внутри — показываем в окне оплаты
+    const TARIFF_INFO = {
+      recs_250: { title: 'Рекомендации по одному каналу', price: 250, online: true, desc: 'Пошаговый план правок для Яндекс Карт или нейросетей под вашу точку + готовые материалы.' },
+      pro_950: { title: 'Полный отчёт «Карты + ИИ»', price: 950, online: true, desc: 'Яндекс Карты и нейросети: конкуренты, отзывы, черновики ответов, готовые тексты и план на 14 дней.' },
+      pack_3: { title: 'Пакет на 3 точки', price: 2490, online: false, desc: '3 полных отчёта «Карты + ИИ» и сравнение филиалов.' },
+      pack_10: { title: 'Пакет на 10 точек', price: 6900, online: false, desc: 'Рейтинг всех филиалов и единый план работ.' },
+      vip_5000: { title: 'Мониторинг для сетей', price: 0, online: false, desc: 'Ежемесячный замер видимости в Картах и нейросетях. Расскажите о сети — предложим пилот.' }
+    };
+
     // Order / pricing modal
     const ordBack = $('order-backdrop');
     let selectedPlan = '';
@@ -1232,13 +1261,16 @@
       btn.addEventListener('click', () => {
         selectedPlan = btn.getAttribute('data-order-plan') || '';
         const pt = getPoint();
-        $('order-plan-label').textContent = selectedPlan;
-        $('ord-point').value = [pt.name, pt.city, pt.yandexUrl || pt.siteUrl].filter(Boolean).join(' · ');
         const tid = planToTariff(selectedPlan);
-        const payable = payOnline && (tid === 'recs_250' || tid === 'pro_950');
-        $('order-status').textContent = payable ? 'Отчёт соберётся сам и откроется после оплаты, обычно за несколько минут.' : '';
-        const sub = document.querySelector('#order-form button[type="submit"]');
-        if (sub) sub.textContent = payable ? `Перейти к оплате ${tid === 'recs_250' ? '250' : '950'} ₽ →` : 'Отправить заявку →';
+        const info = TARIFF_INFO[tid];
+        const online = !!info && info.online;
+        $('order-eyebrow').textContent = online ? 'Оплата отчёта' : 'Заявка';
+        $('order-title').textContent = info ? info.title : selectedPlan;
+        $('order-plan-label').textContent = info ? info.desc : '';
+        $('order-price').innerHTML = info && info.price ? `${info.price.toLocaleString('ru-RU')} ₽ <span>${online ? 'разово, без подписки · 1 точка' : ''}</span>` : '';
+        $('ord-point').value = [pt.name, pt.city, pt.yandexUrl || pt.siteUrl].filter(Boolean).join(' · ');
+        $('order-status').textContent = online ? 'Отчёт соберётся сам и откроется после оплаты, обычно за несколько минут.' : 'Ответим на почту в течение рабочего дня.';
+        $('order-submit').textContent = online ? `Оплатить ${info.price} ₽` : 'Отправить заявку';
         ordBack.classList.remove('hidden');
         trackEvent('order_open', { plan: selectedPlan });
       });
@@ -1289,6 +1321,11 @@
         } catch (_) {}
       }
       const payLink = payLinkFor(tariffId);
+      if (!payLink && TARIFF_INFO[tariffId] && TARIFF_INFO[tariffId].online) {
+        trackEvent('pay_unavailable', { plan: selectedPlan, tariffId });
+        stEl.textContent = 'Онлайн-оплата включается в ближайшие дни. Заказ сохранён — пришлём ссылку на оплату на вашу почту.';
+        return;
+      }
       if (payLink) {
         trackEvent('pay_redirect', { plan: selectedPlan, tariffId });
         stEl.textContent = 'Заявка сохранена. Открываем страницу оплаты...';
