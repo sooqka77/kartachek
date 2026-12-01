@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>CheckGeo — проверка карточки на Яндекс Картах, 2ГИС и отзовиках за 20 секунд</title>
-  <meta name="description" content="Бесплатная проверка карточки бизнеса на Яндекс Картах, 2ГИС, Zoon и Отзовик.ру за 20 секунд: индекс здоровья, потери клиентов и QR-помощник для отзывов.">
+  <meta name="description" content="Бесплатная проверка карточки бизнеса на Яндекс Картах: место в поиске рядом с вами, что исправить в карточке и QR-помощник для отзывов.">
   <meta property="og:title" content="CheckGeo — проверка вашей точки на Яндекс Картах, 2ГИС и отзовиках">
   <meta property="og:description" content="Вставьте ссылку на карточку и за 20 секунд узнайте индекс здоровья, утечки клиентов и готовый QR-стенд для отзывов.">
   <meta property="og:type" content="website">
@@ -50,7 +50,7 @@
       <div class="wrap hx-inner">
         <span class="hx-eyebrow"><span class="hx-dot" aria-hidden="true"></span>Бесплатная проверка карточки</span>
         <h1>Найдут ли вас <span class="hx-accent">на Яндекс Картах</span>?</h1>
-        <p class="hx-lead">Вставьте ссылку на свою точку. За полминуты покажем, на каком месте вы в поиске рядом, что в карточке мешает и сколько клиентов уходит к соседям.</p>
+        <p class="hx-lead">Вставьте ссылку на свою точку. За полминуты покажем, на каком месте вы в поиске рядом, кто стоит выше и что в карточке мешает.</p>
 
         <form id="quick-check-form" class="hx-form no-print" novalidate>
           <div class="hx-bar" id="smart-input-card">
@@ -78,7 +78,7 @@
         <ul class="hx-checks">
           <li>Место в поиске Карт рядом с вами</li>
           <li>Что исправить в карточке</li>
-          <li>Сколько клиентов уходит к соседям</li>
+          <li>Кто стоит выше вас</li>
         </ul>
         <p class="hx-meta">Бесплатно, без регистрации · <a href="https://neiroscan.ru/konstrukterra.html" target="_blank" rel="noopener">пример полного отчёта ↗</a></p>
 
@@ -220,14 +220,19 @@
         <!-- 2. ПОТЕРИ ВЫРУЧКИ И РАЗРЫВ С ЛИДЕРОМ -->
         <section class="split-2">
           <div class="card">
-            <h3 style="font-size:18px;">Сколько клиентов уходит к соседям</h3>
-            <p class="hint" style="margin-top:4px;">Подкрутите ваш средний чек — расчёт обновится сразу.</p>
-            <div class="roi-slider-row">
-              <label for="roi-check-slider" style="font-size:14px;font-weight:600;">Средний чек:</label>
-              <input type="range" id="roi-check-slider" min="500" max="25000" step="500" value="5000">
-              <span class="mono" style="font-weight:800;min-width:86px;text-align:right;" id="roi-check-label">5 000 ₽</span>
-            </div>
-            <div class="stat-grid" id="roi-stats"></div>
+            <details class="roi-drawer">
+              <summary>
+                <h3 style="font-size:18px;">Сколько это может стоить в деньгах</h3>
+                <span class="hint">Прикидка на ваших цифрах — нажмите, чтобы открыть</span>
+              </summary>
+              <p class="hint" style="margin-top:8px;">Это оценка, а не замер: спрос в районе, доля переходов из Карт и то, что покупает 1 из 4 обратившихся, — средние допущения по нише. Поставьте свой средний чек, а точные цифры возьмите в статистике Яндекс Бизнеса.</p>
+              <div class="roi-slider-row">
+                <label for="roi-check-slider" style="font-size:14px;font-weight:600;">Средний чек:</label>
+                <input type="range" id="roi-check-slider" min="500" max="25000" step="500" value="5000">
+                <span class="mono" style="font-weight:800;min-width:86px;text-align:right;" id="roi-check-label">5 000 ₽</span>
+              </div>
+              <div class="stat-grid" id="roi-stats"></div>
+            </details>
           </div>
 
           <div class="card">
@@ -456,10 +461,10 @@
           <div class="plan-box">
             <div class="plan-top"><span class="plan-tag">Бесплатная проверка</span></div>
             <div class="plan-price">0 ₽ <span>всегда</span></div>
-            <p class="plan-desc">Быстро увидеть индекс здоровья карточки и потери клиентов.</p>
+            <p class="plan-desc">Быстро увидеть, где вас находят в Картах и что поправить в карточке.</p>
             <ul class="plan-list">
               <li>Индекс карточки 0–100 и топ-3 дыры</li>
-              <li>Расчёт потерь выручки в рублях</li>
+              <li>Место в поиске Карт по запросам рядом</li>
               <li>Сверка наличия на 2ГИС, Zoon и Отзовике</li>
               <li>Превью живого QR-помощника отзывов</li>
             </ul>

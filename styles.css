@@ -1221,3 +1221,9 @@ th { font-family: var(--mono); font-size: 11px; text-transform: uppercase; color
 .order-price { margin-top: 2px; font-family: var(--display); font-size: 26px; font-weight: 800; letter-spacing: -0.02em; }
 .order-price span { font-family: var(--body); font-size: 14px; font-weight: 500; color: var(--muted); letter-spacing: 0; }
 @media (max-width: 720px) { .pay-steps { grid-template-columns: 1fr; } }
+
+/* Калькулятор в рублях — под раскрытием: это прикидка, а не замер */
+.roi-drawer > summary { list-style: none; cursor: pointer; display: grid; gap: 4px; }
+.roi-drawer > summary::-webkit-details-marker { display: none; }
+.roi-drawer > summary h3::after { content: " ▾"; color: var(--muted); font-size: 14px; }
+.roi-drawer[open] > summary h3::after { content: " ▴"; }
