@@ -5,6 +5,14 @@
   const STORAGE_KEY = 'checkgeo_state_v3';
   const $ = (id) => document.getElementById(id);
 
+  function pluralWord(n, one, few, many) {
+    const a = Math.abs(n) % 100, b = a % 10;
+    if (a > 10 && a < 20) return many;
+    if (b > 1 && b < 5) return few;
+    if (b === 1) return one;
+    return many;
+  }
+
   function esc(str) {
     return String(str == null ? '' : str)
       .replace(/&/g, '&amp;')
@@ -481,6 +489,8 @@
               if (tg) pt.tgContact = tg.href;
             }
             pt.unansweredRecent30d = Number(sem.unansweredRecent30d) || 0;
+            pt.unansweredTotal = Number(sem.unansweredTotal) || 0;
+            pt.unansweredNegative12m = Number(sem.unansweredNegative12m) || 0;
             // Для превью полного отчёта: реальные отзывы без ответа и темы отзывов этой точки
             pt.unansweredSample = (sem.unansweredReviews || []).slice(0, 4).map(r => ({ author: r.author || '', rating: r.rating, text: String(r.text || '').slice(0, 160) }));
             pt.themes = { strong: (sem.strongThemes || []).slice(0, 3), gap: (sem.gapThemes || []).slice(0, 4), total: Number(sem.totalParsed) || 0 };
@@ -640,10 +650,11 @@
       const r0 = unans[0];
       const name = /^[А-ЯЁA-Z][а-яёa-z-]+$/.test(first(r0.author)) ? first(r0.author) + ', ' : '';
       const rest = unans.slice(1).map(r => `<div class="lk-item"><b>${esc(first(r.author) || 'Клиент')} · ${esc(String(r.rating || ''))}★</b><span>«${esc(r.text.slice(0, 90))}…»</span></div>`).join('');
-      hidden += Math.max(0, (Number(pt.unansweredRecent30d) || unans.length) - 1);
-      cards.push(`<div class="lk-card"><div class="lk-head"><h3>Ответы на ${Number(pt.unansweredRecent30d) || unans.length} отзывов без ответа</h3>${lock}</div>
+      const unansN = Number(pt.unansweredTotal) || Number(pt.unansweredRecent30d) || unans.length;
+      hidden += Math.max(0, unansN - 1);
+      cards.push(`<div class="lk-card"><div class="lk-head"><h3>Ответы на ${unansN} ${pluralWord(unansN, 'отзыв', 'отзыва', 'отзывов')} без ответа${Number(pt.unansweredNegative12m) ? ` · из них ${pt.unansweredNegative12m} ${pluralWord(Number(pt.unansweredNegative12m), 'жалоба', 'жалобы', 'жалоб')}` : ''}</h3>${lock}</div>
         <div class="lk-item lk-open"><b>${esc(first(r0.author) || 'Клиент')} · ${esc(String(r0.rating || ''))}★</b><span>«${esc(r0.text.slice(0, 110))}${r0.text.length > 110 ? '…' : ''}»</span>
-        <em>↳ ${esc(name)}спасибо, что написали! Рады, что всё понравилось в «${esc(pt.name)}»…</em></div>
+        <em>↳ ${Number(r0.rating) && Number(r0.rating) <= 3 ? `${esc(name)}спасибо, что написали прямо. Нам жаль, что так вышло…` : `${esc(name)}спасибо, что написали! Рады, что всё понравилось в «${esc(pt.name)}»…`}</em></div>
         <div class="lk-blur" aria-hidden="true">${rest || '<div class="lk-item"><b>Ответ</b><span>…</span></div>'}</div></div>`);
     }
     const th = pt.themes || {};
@@ -706,7 +717,7 @@
     const gen = $('cta-generic');
     if (!ul) return;
     const items = [];
-    const unans = Number(pt.unansweredRecent30d) || 0;
+    const unans = Number(pt.unansweredTotal) || Number(pt.unansweredRecent30d) || 0;
     if (unans >= 2) items.push(`<b>Готовые ответы на ${unans} отзывов без ответа</b> — с услугой и районом. Копируете и вставляете.`);
     if (pt.napConflict) items.push('<b>Где ещё расходятся телефон и адрес</b>: сайт, Яндекс, 2ГИС, Zoon — и что куда вписать.');
     if (pt.lookupOk && pt.reviewsCount > 0) items.push(`<b>Разбор ваших ${pt.reviewsCount} отзывов</b>: о чём клиенты пишут, о чём молчат и что попросить написать, чтобы вас советовали нейросети.`);
