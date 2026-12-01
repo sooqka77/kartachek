@@ -572,15 +572,30 @@
     const levelOrder = { red: 0, yellow: 1, unknown: 2, green: 3 };
     findings.sort((a, b) => levelOrder[a.level] - levelOrder[b.level] || b.impactPts - a.impactPts);
 
+    // Индекс — про заполненность карточки, а не про трафик: так и подписываем
     let status =
-      totalScore >= 80 ? { code: 'good', label: 'Сильная карточка', summary: 'Фундамент собран хорошо — пора дожимать конверсию, 2ГИС и масштаб.' } :
-      totalScore >= 55 ? { code: 'mid', label: 'Есть утечка клиентов', summary: 'Карточка работает вполсилы: несколько конкретных дыр отдают горячих клиентов соседям.' } :
-      { code: 'bad', label: 'Критическая потеря трафика', summary: 'В своём районе вы почти невидимы. Платить за рекламу сейчас рано — сначала чиним базу за 14 дней.' };
+      totalScore >= 80 ? { code: 'good', label: 'Карточка заполнена хорошо', summary: `Индекс заполненности карточки — ${totalScore} из 100. Основа собрана: дальше — запись, отзывы и площадки.` } :
+      totalScore >= 55 ? { code: 'mid', label: 'Карточку стоит доработать', summary: `Индекс заполненности карточки — ${totalScore} из 100. Ниже — что именно поправить, по порядку важности.` } :
+      { code: 'bad', label: 'Карточка заполнена слабо', summary: `Индекс заполненности карточки — ${totalScore} из 100. Ниже — что поправить в первую очередь.` };
 
-    // Карточка может быть сильной, но её не находят по главному запросу рядом — это важнее индекса
-    const lostQuery = point.maps && Array.isArray(point.maps.rankings) ? point.maps.rankings.find(r => r.ok && !r.position && !r.brandPosition) : null;
-    if (lostQuery && status.code === 'good') {
-      status = { code: 'mid', label: 'Карточку не находят', summary: `Сама карточка собрана хорошо, но по запросу «${lostQuery.query}» её нет в первых 15 — ${point.niche === 'kids' ? 'родитель' : 'клиент'} выбирает из тех, кто выше. Чинить нужно видимость, а не витрину.` };
+    // Если выдачу Карт измерили — главный ярлык по замеру: по скольким запросам точку видно в первых 15
+    const okRankings = point.maps && Array.isArray(point.maps.rankings) ? point.maps.rankings.filter(r => r.ok) : [];
+    const lostQuery = okRankings.find(r => !r.position && !r.brandPosition) || null;
+    if (okRankings.length) {
+      const found = okRankings.filter(r => r.position || r.brandPosition);
+      const viaAd = found.filter(r => r.youIsAd).length;
+      const posText = (r) => r.position ? `${r.position}-е место${r.youIsAd ? ' с рекламой' : ''}` : (r.brandPosition ? `${r.brandPosition}-е место у другой точки бренда` : 'нет в первых 15');
+      const perQuery = okRankings.map(r => `«${r.query}» — ${posText(r)}`).join(' · ');
+      const cardNote = ` Индекс заполненности карточки — ${totalScore} из 100.`;
+      if (!found.length) {
+        status = { code: 'bad', label: `Нет в первых 15 ни по одному из ${okRankings.length} запросов`, summary: `Поиск в Яндекс Картах рядом с вами: ${perQuery}.${cardNote}` };
+      } else if (found.length < okRankings.length) {
+        status = { code: status.code === 'bad' ? 'bad' : 'mid', label: `В первых 15 по ${found.length} из ${okRankings.length} запросов${viaAd ? ' · место с рекламой' : ''}`, summary: `Поиск в Яндекс Картах рядом с вами: ${perQuery}.${cardNote}` };
+      } else if (viaAd === found.length) {
+        status = { code: 'mid', label: `Видно по ${found.length} из ${okRankings.length} запросов — только с рекламой`, summary: `Поиск в Яндекс Картах рядом с вами: ${perQuery}. Без рекламы место неизвестно.${cardNote}` };
+      } else {
+        status = { code: status.code, label: `В первых 15 по всем ${okRankings.length} запросам`, summary: `Поиск в Яндекс Картах рядом с вами: ${perQuery}.${cardNote}` };
+      }
     }
 
     // Разрыв с конкурентом
