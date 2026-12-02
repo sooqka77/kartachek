@@ -561,7 +561,11 @@
 
           if (data.siteReport) {
             const sr = data.siteReport;
-            chips.push(sr.https ? `✓ Сайт HTTPS` : '⚠ Сайт без HTTPS');
+            if (sr.tls?.isRussianTrustedCa) chips.push('⚠ Сертификат Минцифры РФ (риск для зарубежных ИИ)');
+            else if (sr.tlsError) chips.push('⚠ Ошибка SSL-сертификата сайта');
+            else chips.push(sr.https ? `✓ Сайт HTTPS` : '⚠ Сайт без HTTPS');
+            if (sr.wafBlocked) chips.push(`⚠ Защита ${sr.wafProvider || 'WAF'} закрыла HTML (HTTP ${sr.status || '401/403'})`);
+            else if (sr.wafBlockedAuditor) chips.push(`⚠ ${sr.wafProvider || 'WAF'} режет ботов 401/403`);
             if (sr.links?.yandexUrl && !pt.yandexUrl) { pt.yandexUrl = sr.links.yandexUrl; chips.push('✓ Найдена карточка Яндекс Карт'); }
             if (sr.links?.gisUrl && !pt.gisUrl) { pt.gisUrl = sr.links.gisUrl; pt.has2gisSynced = true; chips.push('✓ Найден 2ГИС'); }
             if (sr.links?.zoonUrl || sr.links?.otzovikUrl || sr.links?.irecommendUrl) { pt.hasOtherDirs = true; chips.push('✓ Найдены отзовики'); }
