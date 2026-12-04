@@ -5,6 +5,23 @@
   const STORAGE_KEY = 'checkgeo_state_v3';
   const $ = (id) => document.getElementById(id);
 
+  /* Готовый ответ на один настоящий отзыв — бесплатный образец (те же правила, что в платном отчёте) */
+  function sampleReply(rv, pt) {
+    const first = String(rv.author || '').trim().split(/\s+/)[0] || '';
+    const who = first && !/инкогнито|аноним|пользовател|гость|user/i.test(first) && /^[А-ЯЁA-Z][а-яёa-z-]{1,20}$/.test(first) ? first + ', ' : '';
+    const area = String(pt.district || '').split(',').map(x => x.trim()).filter(Boolean).slice(-1)[0] || '';
+    const where = area && area.length < 40 ? ` (${area})` : '';
+    const txt = String(rv.text || '').toLowerCase();
+    if (Number(rv.rating) && Number(rv.rating) <= 3) {
+      return `${who}спасибо, что написали прямо. Нам жаль, что так вышло. Хотим разобраться: позвоните, пожалуйста, ${pt.phone ? 'по номеру ' + pt.phone : 'нам'} или напишите удобное время — администратор свяжется с вами сегодня.`.replace(/^./, c => c.toUpperCase());
+    }
+    const topic = /педагог|преподават|учител|тренер|мастер|врач|специалист/.test(txt) ? 'Передадим ваши слова команде — им очень важно это слышать.'
+      : /сын|доч|ребен|ребён|дет/.test(txt) ? 'Здорово, что ребёнку интересно — ради этого мы и работаем.'
+      : /атмосфер|уют|чист|удобн/.test(txt) ? 'Приятно, что у нас комфортно — стараемся, чтобы так было каждый раз.'
+      : 'Очень приятно читать такие отзывы.';
+    return `${who}спасибо за отзыв! ${topic} Ждём вас снова в «${pt.name || 'нашей точке'}»${where}.`.replace(/^./, c => c.toUpperCase());
+  }
+
   function pluralWord(n, one, few, many) {
     const a = Math.abs(n) % 100, b = a % 10;
     if (a > 10 && a < 20) return many;
@@ -109,37 +126,22 @@
       if (gisLink) mapButtons.push(`<button type="button" class="btn btn-dark" style="width:100%;" data-open-map="${esc(gisLink)}">Скопировать текст и открыть 2ГИС ↗</button>`);
       if (!mapButtons.length) mapButtons.push(`<button type="button" class="btn btn-primary" style="width:100%;" id="btn-only-copy">Скопировать текст отзыва</button>`);
 
+      // Отзыв пишет сам клиент — своими словами. Готовый текст за клиента Яндекс отсекает как накрутку,
+      // поэтому даём подсказки, о чём написать, и одинаковый путь к публичному отзыву для всех
+      const reviewLinks = [];
+      if (yandexLink) reviewLinks.push(`<a class="btn btn-primary" style="width:100%;" href="${esc(yandexLink)}" target="_blank" rel="noopener">Оставить отзыв в Яндекс Картах ↗</a>`);
+      if (gisLink) reviewLinks.push(`<a class="btn btn-dark" style="width:100%;" href="${esc(gisLink)}" target="_blank" rel="noopener">Оставить отзыв в 2ГИС ↗</a>`);
       root.innerHTML = `
         <div class="review-card">
-          <span class="eyebrow">Быстрый отзыв за 30 секунд</span>
           <h1>Как прошёл ваш визит в «${esc(data.n)}»?</h1>
-          <div class="mood-grid">
-            <button type="button" class="mood-btn ${mood === 'good' ? 'active' : ''}" data-mood="good">⭐ Всё отлично</button>
-            <button type="button" class="mood-btn ${mood === 'issue' ? 'active' : ''}" data-mood="issue">💬 Есть замечание</button>
-          </div>
-          ${mood === 'good' ? `
-            <p class="hint">Нажмите 2–3 пункта, что понравилось — мы соберём черновик, который можно поправить:</p>
-            <div class="tag-cloud">
-              ${niche.reviewTags.map(t => `<button type="button" class="tag-btn ${selectedTags.has(t) ? 'selected' : ''}" data-tag="${esc(t)}">${esc(t)}</button>`).join('')}
-            </div>
-            <div class="field" style="margin-bottom:10px;">
-              <label for="rh-extra">Хотите добавить деталь? (необязательно)</label>
-              <input type="text" id="rh-extra" placeholder="Например: имя мастера/педагога или любимая услуга" value="${esc(customNote)}">
-            </div>
-            <div class="field" style="margin-bottom:14px;">
-              <label for="rh-draft">Готовый текст отзыва (можно отредактировать)</label>
-              <textarea id="rh-draft" rows="3">${esc(draft)}</textarea>
-            </div>
-            <div style="display:flex;flex-direction:column;gap:8px;">${mapButtons.join('')}</div>
-          ` : `
-            <div style="background:#FFF7ED;border:1px solid #FED7AA;border-radius:12px;padding:14px;margin-bottom:14px;">
-              <p style="font-weight:700;margin-bottom:6px;">Спасибо, что говорите прямо!</p>
-              <p style="font-size:13.5px;color:var(--muted);">Напишите руководителю напрямую — так мы сможем разобраться и исправить ситуацию в тот же день.</p>
-            </div>
-            ${contactLink ? `<a class="btn btn-dark" style="width:100%;margin-bottom:10px;" href="${esc(contactLink)}" target="_blank" rel="noopener">Написать руководителю напрямую ↗</a>`
-              : `<p class="hint" style="margin-bottom:10px;">Передайте замечание администратору точки — мы обязательно всё исправим.</p>`}
-            ${(yandexLink || gisLink) ? `<p class="hint" style="text-align:center;margin-top:8px;">Вы также можете оставить публичный отзыв: ${yandexLink ? `<a href="${esc(yandexLink)}" target="_blank" rel="noopener">Яндекс Карты</a>` : ''}${(yandexLink && gisLink) ? ' · ' : ''}${gisLink ? `<a href="${esc(gisLink)}" target="_blank" rel="noopener">2ГИС</a>` : ''}</p>` : ''}
-          `}
+          <p class="hint" style="margin:8px 0 12px;">Ваш отзыв помогает другим выбрать. Пара фраз своими словами — например:</p>
+          <ul class="review-prompts">
+            <li>Что понравилось или запомнилось?</li>
+            <li>Кто помог — имя мастера, педагога, администратора?</li>
+            <li>Что получилось в итоге?</li>
+          </ul>
+          <div style="display:flex;flex-direction:column;gap:8px;margin-top:14px;">${reviewLinks.join('') || '<p class="hint">Ссылка на отзыв не указана — спросите администратора.</p>'}</div>
+          <p class="hint" style="margin-top:16px;">Что-то не так? ${contactLink ? `<a href="${esc(contactLink)}" target="_blank" rel="noopener">Напишите руководителю</a> — разберёмся сегодня.` : 'Скажите администратору — разберёмся сегодня.'}</p>
           <p class="hint" style="text-align:center;margin-top:18px;font-size:12px;">Сделано в <a href="./">CheckGeo</a> · Честные отзывы реальных клиентов</p>
         </div>
       `;
@@ -658,7 +660,7 @@
       hidden += Math.max(0, unansN - 1);
       cards.push(`<div class="lk-card"><div class="lk-head"><h3>Ответы на ${unansN} ${pluralWord(unansN, 'отзыв', 'отзыва', 'отзывов')} без ответа${Number(pt.unansweredNegative12m) ? ` · из них ${pt.unansweredNegative12m} ${pluralWord(Number(pt.unansweredNegative12m), 'жалоба', 'жалобы', 'жалоб')}` : ''}</h3>${lock}</div>
         <div class="lk-item lk-open"><b>${esc(first(r0.author) || 'Клиент')} · ${esc(String(r0.rating || ''))}★</b><span>«${esc(r0.text.slice(0, 110))}${r0.text.length > 110 ? '…' : ''}»</span>
-        <em>↳ ${Number(r0.rating) && Number(r0.rating) <= 3 ? `${esc(name)}спасибо, что написали прямо. Нам жаль, что так вышло…` : `${esc(name)}спасибо, что написали! Рады, что всё понравилось в «${esc(pt.name)}»…`}</em></div>
+        <em>↳ ${esc(sampleReply(r0, pt))}</em><span class="lk-free">Это бесплатный образец — скопируйте и вставьте в Яндекс Бизнесе.</span></div>
         <div class="lk-blur" aria-hidden="true">${rest || '<div class="lk-item"><b>Ответ</b><span>…</span></div>'}</div></div>`);
     }
     const th = pt.themes || {};

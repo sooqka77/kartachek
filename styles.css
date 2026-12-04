@@ -1227,3 +1227,6 @@ th { font-family: var(--mono); font-size: 11px; text-transform: uppercase; color
 .roi-drawer > summary::-webkit-details-marker { display: none; }
 .roi-drawer > summary h3::after { content: " ▾"; color: var(--muted); font-size: 14px; }
 .roi-drawer[open] > summary h3::after { content: " ▴"; }
+.lk-free { display: block; margin-top: 6px; font-size: 13px; color: var(--muted); }
+.review-prompts { margin: 0; padding-left: 20px; }
+.review-prompts li { margin: 4px 0; }
