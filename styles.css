@@ -940,10 +940,12 @@ th { font-family: var(--mono); font-size: 11px; text-transform: uppercase; color
 }
 
 @media print {
-  .topbar, .hero-actions, .demo-banner, .points-bar, .no-print, .feedback-card, .toast { display: none !important; }
-  body { background: #FFFFFF; }
+  .topbar, .hero-actions, .demo-banner, .points-bar, .no-print, .feedback-card, .toast, .lk-card, .cta-dark { display: none !important; }
+  body { background: #FFFFFF; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   .hero-wrap { background: none; border: 0; padding: 0 0 10px; }
-  .card { box-shadow: none; border: 1px solid #CBD5E1; break-inside: avoid; }
+  .card { box-shadow: none; border: 1px solid #CBD5E1; break-inside: auto; }
+  .finding, .kpi, .score-box, .pillar-row, .mv-block { break-inside: avoid; page-break-inside: avoid; }
+  .code-box { max-height: none !important; overflow: visible !important; white-space: pre-wrap !important; word-break: break-word !important; }
   body.print-tent-only #main-app > *:not(#tent-print-slot) { display: none !important; }
   body.print-tent-only #tent-print-slot { display: flex !important; min-height: 92vh; align-items: center; justify-content: center; }
   body.print-tent-only .tent-preview { width: 148mm; padding: 18mm 14mm; border-width: 3px; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
@@ -1203,6 +1205,10 @@ th { font-family: var(--mono); font-size: 11px; text-transform: uppercase; color
 .hx-has-result .hx-shot-wrap { display: none; }
 .hx-has-result { padding-bottom: 40px; }
 .hx-accent { white-space: nowrap; }
+@media (max-width: 720px) {
+  html, body { overflow-x: clip; }
+  .hx-accent { white-space: normal; }
+}
 
 /* Вставка текста карточки — белая карточка внутри тёмного экрана */
 .hx-link { background: none; border: 0; padding: 0; color: var(--hx-accent); font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
