@@ -1243,7 +1243,8 @@
 
     function planToTariff(plan) {
       const planLow = String(plan || '').toLowerCase();
-      return planLow.includes('250') ? 'recs_250'
+      return planLow.includes('ии-сайт') ? 'ai_site'
+        : planLow.includes('250') ? 'recs_250'
         : planLow.includes('3 карточ') ? 'pack_3'
         : planLow.includes('10 карточ') ? 'pack_10'
         : planLow.includes('vip') || planLow.includes('5 000') ? 'vip_5000'
@@ -1268,7 +1269,8 @@
       pro_950: { title: 'Всё под ключ · Карты + нейросети', price: 950, online: true, desc: 'Оба разбора (Карты + Яндекс + ChatGPT), разбор до 50 отзывов и конкурентов + все готовые материалы: ответы на 15 отзывов, картинка с QR-кодом, прайс, «вопросы и ответы» и код для сайта, план на 14 дней.' },
       pack_3: { title: 'Пакет на 3 точки', price: 2490, online: false, desc: '3 полных отчёта «Карты + ИИ» и сравнение филиалов.' },
       pack_10: { title: 'Пакет на 10 точек', price: 6900, online: false, desc: 'Рейтинг всех филиалов и единый план работ.' },
-      vip_5000: { title: 'Мониторинг для сетей', price: 0, online: false, desc: 'Ежемесячный замер видимости в Картах и нейросетях. Расскажите о сети — предложим пилот.' }
+      vip_5000: { title: 'Мониторинг для сетей', price: 0, online: false, desc: 'Ежемесячный замер видимости в Картах и нейросетях. Расскажите о сети — предложим пилот.' },
+      ai_site: { title: 'ИИ-сайт: создание и размещение', price: 5500, online: true, monthly: 2500, desc: 'Сайт, который нейросети легко читают: текст без скриптов, разметка, цены таблицей, ответы на вопросы клиентов. Размещаем у себя, добавляем в Яндекс и Bing, обновляем каждый месяц.' }
     };
 
     // Order / pricing modal
@@ -1285,19 +1287,26 @@
         $('order-eyebrow').textContent = online ? 'Оплата отчёта' : 'Заявка';
         $('order-title').textContent = info ? info.title : selectedPlan;
         $('order-plan-label').textContent = info ? info.desc : '';
-        $('order-price').innerHTML = info && info.price ? `${info.price.toLocaleString('ru-RU')} ₽ <span>${online ? 'разово, без подписки · 1 точка' : ''}</span>` : '';
+        $('order-price').innerHTML = info && info.price ? `${info.price.toLocaleString('ru-RU')} ₽ <span>${info.monthly ? `создание · дальше ${info.monthly.toLocaleString('ru-RU')} ₽ в месяц` : online ? 'разово, без подписки · 1 точка' : ''}</span>` : '';
         ordInitialPoint = [pt.name, pt.city, pt.yandexUrl || pt.siteUrl].filter(Boolean).join(' · ');
         $('ord-point').value = ordInitialPoint;
-        $('order-status').textContent = online ? 'Отчёт соберётся сам и откроется после оплаты, обычно за 1–2 минуты.' : 'Ответим на почту в течение рабочего дня.';
+        const ordLbl = document.querySelector('label[for="ord-contact"]');
+        if (ordLbl) ordLbl.textContent = tid === 'ai_site' ? 'Почта — для чека и связи по сайту' : 'Почта — для чека и ссылки на отчёт';
+        $('order-status').textContent = tid === 'ai_site' ? 'После оплаты напишем вам на почту в течение рабочего дня и начнём делать сайт.' : online ? 'Отчёт соберётся сам и откроется после оплаты, обычно за 1–2 минуты.' : 'Ответим на почту в течение рабочего дня.';
         const subBtn = $('order-submit');
         subBtn.disabled = false;
-        subBtn.textContent = online ? `Оплатить ${info.price} ₽` : 'Отправить заявку';
+        subBtn.textContent = online ? `Оплатить ${info.price.toLocaleString('ru-RU')} ₽` : 'Отправить заявку';
         ordBack.classList.remove('hidden');
         trackEvent('order_open', { plan: selectedPlan });
       });
     });
     $('btn-close-order').addEventListener('click', () => ordBack.classList.add('hidden'));
     ordBack.addEventListener('click', (e) => { if (e.target === ordBack) ordBack.classList.add('hidden'); });
+    // Ссылка из отчёта «Заказать ИИ-сайт» (?plan=ai-site) сразу открывает окно оплаты
+    if (new URLSearchParams(location.search).get('plan') === 'ai-site') {
+      const aiBtn = document.querySelector('[data-order-plan^="ИИ-сайт"]');
+      if (aiBtn) setTimeout(() => aiBtn.click(), 400);
+    }
     $('order-form').addEventListener('submit', async (e) => {
       e.preventDefault();
       const pointName = ($('ord-point').value || '').trim();
@@ -1343,7 +1352,7 @@
 
       const restoreBtn = () => {
         subBtn.disabled = false;
-        subBtn.textContent = online ? `Оплатить ${info.price} ₽` : 'Отправить заявку';
+        subBtn.textContent = online ? `Оплатить ${info.price.toLocaleString('ru-RU')} ₽` : 'Отправить заявку';
       };
       subBtn.disabled = true;
       subBtn.textContent = online ? 'Переходим к оплате...' : 'Отправляем...';
