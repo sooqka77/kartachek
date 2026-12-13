@@ -511,7 +511,7 @@
             if (!m.hasBooking && Array.isArray(m.socialLinks) && m.socialLinks.some(s => /telegram|whatsapp|max|viber/i.test(s.type || '') && s.href)) pt.hasMessengerLink = true;
             pt.lookupOk = true;
             const unansNote = sem.unansweredRecent30d >= 2 ? ` ⚠ На ${sem.unansweredRecent30d} свежих отзывов за месяц нет ответа!` : '';
-            pt.lookupNotice = `Данные загружены прямо с Яндекс Карт: рейтинг ${pt.rating}, ${pt.reviewsCount} отзывов (${pt.recentReviews30d} за 30 дней), ответы ${pt.replyRate}%.${unansNote}`;
+            pt.lookupNotice = `Данные загружены прямо с Яндекс Карт: рейтинг ${pt.rating}, ${pt.reviewsCount} ${plural(pt.reviewsCount, 'отзыв', 'отзыва', 'отзывов')} (${pt.recentReviews30d} за 30 дней), ответы ${pt.replyRate}%.${unansNote}`;
             chips.push(`✓ Яндекс Карты: ${pt.rating} ★ · ${pt.reviewsCount} отз.`);
             if (m.httpOnlyUrl) chips.push('⚠ В Я.Картах сайт указан через http:// (нужен https:// + UTM)');
             const yPh = String(m.phones?.[0] || '').replace(/\D/g, '').slice(-10);
@@ -975,15 +975,19 @@
     $('res-findings').innerHTML = renderFindingsList(filtered);
 
     const c = audit.competitor;
-    $('comp-desc').textContent = c.reviewGap === 0
-      ? 'По числу отзывов вы на уровне лидера района — удерживайте регулярный поток!'
+    // Вы первые в выдаче — «лидер» тогда сосед ниже: показываем запас, а не «разрыв −0»
+    const ahead = c.reviewGap === 0;
+    $('comp-desc').textContent = ahead
+      ? (safePt.leaderFromData
+        ? `По числу отзывов вы впереди соседей в выдаче. Чтобы не потерять место, нужен ровный поток свежих отзывов — хотя бы ${Math.max(2, c.recommendedPace || 0)} в месяц.`
+        : 'По числу отзывов вы на уровне сильных карточек ниши — удерживайте регулярный поток свежих отзывов.')
       : (safePt.leaderFromData
         ? `Чтобы догнать ${safePt.leaderName ? `«${safePt.leaderName}», который выше вас в выдаче` : 'лидера'} (${c.leaderReviews} ${plural(c.leaderReviews, 'отзыв', 'отзыва', 'отзывов')}), нужен ровный поток ~${c.recommendedPace} отзывов в месяц.`
         : `У сильных карточек в вашей нише обычно от ${c.leaderReviews} отзывов. Чтобы выйти на этот уровень, нужен ровный поток ~${c.recommendedPace} отзывов в месяц. Число лидера своего района можно вписать в «Уточнить цифры».`);
     $('comp-stats').innerHTML = `
       <div class="stat-box"><span class="k">Ваши отзывы</span><span class="v">${safePt.reviewsCount}</span></div>
-      <div class="stat-box"><span class="k">${safePt.leaderFromData ? 'Лидер района' : 'Ориентир ниши'}</span><span class="v">${c.leaderReviews}</span></div>
-      <div class="stat-box highlight"><span class="k">Разрыв</span><span class="v">−${c.reviewGap}</span></div>
+      <div class="stat-box"><span class="k">${safePt.leaderFromData ? (ahead ? 'Ближайший сосед' : 'Лидер района') : 'Ориентир ниши'}</span><span class="v">${c.leaderReviews}</span></div>
+      <div class="stat-box highlight"><span class="k">${ahead ? 'Запас' : 'Разрыв'}</span><span class="v">${ahead ? '+' + Math.max(0, (safePt.reviewsCount || 0) - (c.leaderReviews || 0)) : '−' + c.reviewGap}</span></div>
       <div class="stat-box"><span class="k">Срок догона</span><span class="v">${c.monthsToCatch ? c.monthsToCatch + ' мес' : 'В топе'}</span></div>
     `;
 
