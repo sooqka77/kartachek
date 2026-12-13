@@ -919,7 +919,7 @@
       const addr = String(safePt.district || safePt.city || '').replace(/^Москва,\s*/, '');
       const cm = pt.cardMatch;
       const how = !cm ? '' : cm.source === 'site_link' ? 'Карточку нашли по ссылке на вашем сайте.'
-        : cm.source === 'domain' ? (cm.confidence === 'high' ? 'Карточку нашли по адресу сайта.' : `По адресу сайта в Картах ${cm.candidates.length} ${plural(cm.candidates.length, 'точка', 'точки', 'точек')} — проверили первую.`)
+        : cm.source === 'domain' ? (cm.confidence === 'high' ? 'Карточку нашли по адресу сайта.' : `По адресу сайта в Картах ${cm.candidates.length} ${plural(cm.candidates.length, 'точка', 'точки', 'точек')} — проверили ту, где больше всего отзывов.`)
         : 'Карточку нашли по названию — проверьте, что это вы.';
       addrEl.innerHTML = esc(addr) + (how ? ` <span class="found-note">${esc(how)} <button type="button" class="link-btn" data-wrong-point>Не та точка? Вставьте ссылку</button></span>` : '');
     }
