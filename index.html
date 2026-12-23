@@ -38,9 +38,10 @@
         </a>
         <div class="topbar-right">
           <nav class="nav-links no-print" aria-label="Сервисы">
-            <a class="nav-link active" href="./">Карты · CheckGeo</a>
-            <a class="nav-link" href="https://neiroscan.ru/">ИИ · NeiroScan</a>
+            <a class="nav-link active" href="./"><span class="nl-pre">Карты · </span>CheckGeo</a>
+            <a class="nav-link" href="https://neiroscan.ru/"><span class="nl-pre">ИИ · </span>NeiroScan</a>
             <a class="nav-link" href="#pricing-section">Тарифы</a>
+            <a class="nav-link" href="#for-networks">Для сетей</a>
           </nav>
         </div>
       </div>
@@ -524,7 +525,7 @@
           </div>
         </div>
 
-        <div class="vip-box">
+        <div class="vip-box" id="for-networks">
           <div>
             <span class="vip-tag">Для сетей · от 5 000 ₽ в месяц</span>
             <h3 style="font-size:18px;">Присмотр за всеми точками каждый месяц</h3>
@@ -562,7 +563,7 @@
               <span class="eyebrow" id="order-eyebrow">Оплата отчёта</span>
               <h3 id="order-title">Заказ отчёта</h3>
             </div>
-            <button type="button" class="btn btn-outline btn-xs" id="btn-close-order">✕</button>
+            <button type="button" class="btn btn-outline btn-xs" id="btn-close-order" aria-label="Закрыть">✕</button>
           </div>
           <p class="hint" id="order-plan-label" style="margin-top:4px;font-weight:600;color:var(--ink);"></p>
           <p class="order-price" id="order-price"></p>
@@ -571,15 +572,30 @@
               <label for="ord-point">Ваша точка — ссылка на Яндекс Карты, сайт или название с городом</label>
               <input type="text" id="ord-point" required placeholder="Например: Шестерёнка, Москва или ссылка">
             </div>
+            <div class="field hidden" id="ord-card">
+              <label for="ord-yandex">Ссылка на вашу карточку в Яндекс Картах</label>
+              <input type="text" id="ord-yandex" inputmode="url" placeholder="https://yandex.ru/maps/org/...">
+              <p class="hint">Сами мы карточку не нашли. Без неё в отчёте не будет разбора Карт и отзывов.</p>
+            </div>
             <div class="field">
               <label for="ord-contact">Почта — для чека и ссылки на отчёт</label>
               <input type="email" id="ord-contact" required autocomplete="email" placeholder="name@mail.ru">
             </div>
+            <div class="hidden" id="ord-lead">
+              <div class="field">
+                <label for="ord-branches" id="ord-branches-label">Сколько филиалов и в каких городах</label>
+                <input type="text" id="ord-branches" maxlength="200">
+              </div>
+              <div class="field">
+                <label for="ord-comment">Комментарий, если хотите</label>
+                <textarea id="ord-comment" rows="2" maxlength="800"></textarea>
+              </div>
+            </div>
             <div class="btn-row" style="margin-top:14px;">
               <button type="submit" class="btn btn-dark" style="flex:1;" id="order-submit">Оплатить</button>
             </div>
-            <p class="hint" id="order-status" style="margin-top:8px;"></p>
-            <p class="hint" style="margin-top:6px;font-size:12.5px;">Нажимая «Оплатить», вы принимаете <a href="oferta.html" target="_blank">оферту</a> и <a href="privacy.html" target="_blank">политику обработки данных</a>.</p>
+            <p class="hint" id="order-status" role="status" aria-live="polite" style="margin-top:8px;"></p>
+            <p class="hint" id="order-consent" style="margin-top:6px;font-size:12.5px;">Нажимая «Оплатить», вы принимаете <a href="oferta.html" target="_blank">оферту</a> и <a href="privacy.html" target="_blank">политику обработки данных</a>.</p>
           </form>
         </div>
       </div>
@@ -597,6 +613,7 @@
   <script src="config.js"></script>
   <script src="qr.js"></script>
   <script src="data.js"></script>
+  <script src="cities.js"></script>
   <script src="engine.js"></script>
   <script src="app.js"></script>
   <script src="ai-site.js"></script>

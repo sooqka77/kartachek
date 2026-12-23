@@ -417,6 +417,7 @@ p { margin: 0; }
 .field.span-3 { grid-column: span 3; }
 .field label { font-size: 13.5px; font-weight: 600; color: var(--ink); }
 .field input[type="text"],
+.field input[type="email"],
 .field input[type="url"],
 .field input[type="number"],
 .field select,
@@ -835,9 +836,10 @@ th { font-family: var(--mono); font-size: 11px; text-transform: uppercase; color
 .pack-card { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; border: 1px solid var(--line); border-radius: 11px; padding: 13px 16px; background: var(--paper); }
 .pack-card strong { font-size: 14.5px; display: block; }
 .vip-box { margin-top: 14px; border: 1px solid #1E293B; background: #111315; color: #F8FAFC; border-radius: 12px; padding: 18px 20px; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+#for-networks { scroll-margin-top: 90px; }
 .vip-box p { color: #CBD5E1; font-size: 13.5px; margin-top: 4px; max-width: 62ch; }
 .order-backdrop { position: fixed; inset: 0; background: rgba(17, 19, 21, 0.56); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 100; }
-.order-modal { width: 100%; max-width: 440px; background: #FFFFFF; border: 1px solid var(--line); border-radius: 14px; padding: 22px; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.22); }
+.order-modal { width: 100%; max-width: 440px; max-height: calc(100vh - 32px); overflow-y: auto; background: #FFFFFF; border: 1px solid var(--line); border-radius: 14px; padding: 22px; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.22); }
 .order-modal h3 { font-size: 19px; margin-bottom: 6px; }
 .order-modal .field { margin-top: 10px; }
 
@@ -932,6 +934,7 @@ th { font-family: var(--mono); font-size: 11px; text-transform: uppercase; color
   .score-hero, .split-2, .qr-studio { grid-template-columns: 1fr; }
 }
 @media (max-width: 540px) {
+  .nl-pre { display: none; }
   .topbar-inner { row-gap: 9px; }
   .topbar-right, .nav-links { width: 100%; }
   .brand-sub { font-size: clamp(10.5px, 2.94vw, 11.5px); }
@@ -1274,3 +1277,5 @@ th { font-family: var(--mono); font-size: 11px; text-transform: uppercase; color
   .pack-card { flex-wrap: wrap; }
   .pack-card .btn, .vip-box .btn { width: 100%; }
 }
+/* На телефоне шапка в две строки (114px): без запаса она закрывала название бизнеса после прокрутки */
+@media (max-width: 540px) { .card, #for-networks, #ai-site { scroll-margin-top: 126px; } }

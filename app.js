@@ -348,7 +348,7 @@
     pt.isDemo = false;
     pt.name = $('f-name').value.trim();
     pt.niche = niche.id;
-    pt.city = $('f-city').value.trim() || 'Москва';
+    pt.city = $('f-city').value.trim();
     pt.district = $('f-district').value.trim();
     pt.yandexUrl = $('f-yandex-url').value.trim();
     pt.gisUrl = $('f-gis-url').value.trim();
@@ -467,7 +467,7 @@
             // Карточка — источник правды: имя и адрес берём из неё, а не из поля, оставшегося от прошлой проверки
             if (m.title) pt.name = m.title;
             if (m.address) pt.district = m.address;
-            if (m.locality && !pt.city) pt.city = m.locality;
+            pt.city = Cities.find(m.address)[0] || Cities.canon(m.locality) || pt.city;
             // Карточку нашли сами (по названию или сайту) — запоминаем ссылку и как нашли
             if (!pt.yandexUrl && m.orgId) pt.yandexUrl = `https://yandex.ru/maps/org/${m.orgId}/`;
             pt.cardMatch = data.cardMatch || null;
@@ -598,7 +598,6 @@
     pt.unknown = unknown;
 
     if (!pt.name) pt.name = 'Ваша точка';
-    if (!pt.city) pt.city = 'Москва';
     state.point = pt;
     state.hasRunCheck = true;
     saveState();
@@ -1275,10 +1274,10 @@
     // Что покупают: название, цена и что внутри — показываем в окне оплаты
     const TARIFF_INFO = {
       recs_250: { title: 'Разбор 1 канала · Карты', price: 250, online: true, desc: 'Ваши места в поиске Карт рядом, разбор ошибок карточки, план 7 шагов и 5 вопросов маркетологу.' },
-      pro_950: { title: 'Всё под ключ · Карты + нейросети', price: 950, online: true, desc: 'Оба разбора (Карты + Яндекс + ChatGPT), разбор до 50 отзывов и конкурентов + все готовые материалы: ответы на 15 отзывов, картинка с QR-кодом, прайс, «вопросы и ответы» и код для сайта, план на 14 дней.' },
+      pro_950: { title: 'Всё под ключ · Карты + нейросети', price: 950, online: true, desc: 'Оба разбора (Карты + Яндекс + ChatGPT), разбор до 50 отзывов и конкурентов + все готовые материалы: ответы на 15 отзывов, картинка с QR-кодом, прайс, «вопросы и ответы» и код для сайта, план на 14 дней. Вставить готовое на сайт и в карточку вам нужно самим.' },
       pack_3: { title: 'Пакет на 3 точки', price: 2490, online: false, desc: '3 полных отчёта «Карты + ИИ» и сравнение филиалов.' },
       pack_10: { title: 'Пакет на 10 точек', price: 6900, online: false, desc: 'Рейтинг всех филиалов и единый план работ.' },
-      vip_5000: { title: 'Мониторинг для сетей', price: 0, online: false, desc: 'Ежемесячный замер видимости в Картах и нейросетях. Расскажите о сети — предложим пилот.' },
+      vip_5000: { title: 'Пилот для сети', price: 0, online: false, desc: 'Каждый месяц замеряем все ваши точки в Картах и нейросетях и присылаем задачи команде. Расскажите о сети, предложим, с чего начать.' },
       ai_site: { title: 'ИИ-сайт: создание и размещение', price: 5500, online: true, monthly: 2500, desc: 'Сайт, который нейросети легко читают: текст без скриптов, разметка, цены таблицей, ответы на вопросы клиентов. Размещаем у себя, добавляем в Яндекс и Bing, обновляем каждый месяц.' }
     };
 
@@ -1286,33 +1285,67 @@
     const ordBack = $('order-backdrop');
     let selectedPlan = '';
     let ordInitialPoint = '';
+    let ordOpener = null;
+    const closeOrder = () => {
+      if (ordBack.classList.contains('hidden')) return;
+      ordBack.classList.add('hidden');
+      if (ordOpener && ordOpener.focus) ordOpener.focus({ preventScroll: true });
+    };
     document.querySelectorAll('[data-order-plan]').forEach(btn => {
       btn.addEventListener('click', () => {
+        ordOpener = btn;
         selectedPlan = btn.getAttribute('data-order-plan') || '';
         const pt = getPoint();
         const tid = planToTariff(selectedPlan);
         const info = TARIFF_INFO[tid];
         const online = !!info && info.online;
+        const lead = !online;
         $('order-eyebrow').textContent = tid === 'ai_site' ? 'Заказ сайта' : online ? 'Оплата отчёта' : 'Заявка';
         const ptLbl = document.querySelector('label[for="ord-point"]');
-        if (ptLbl) ptLbl.textContent = tid === 'ai_site' ? 'Ваш сайт сейчас или название компании' : 'Ваша точка — ссылка на Яндекс Карты, сайт или название с городом';
+        if (ptLbl) ptLbl.textContent = tid === 'ai_site' ? 'Ваш сайт сейчас или название компании' : lead ? 'Компания: название или сайт' : 'Ваша точка — ссылка на Яндекс Карты, сайт или название с городом';
         $('order-title').textContent = info ? info.title : selectedPlan;
         $('order-plan-label').textContent = info ? info.desc : '';
         $('order-price').innerHTML = info && info.price ? `${info.price.toLocaleString('ru-RU')} ₽ <span>${info.monthly ? `создание и первый месяц · дальше ${info.monthly.toLocaleString('ru-RU')} ₽ в месяц` : online ? 'разово, без подписки · 1 точка' : ''}</span>` : '';
-        ordInitialPoint = [pt.name, pt.city, pt.yandexUrl || pt.siteUrl].filter(Boolean).join(' · ');
+        ordInitialPoint = [pt.name, lead ? '' : pt.city, pt.yandexUrl || pt.siteUrl].filter(Boolean).join(' · ');
         $('ord-point').value = ordInitialPoint;
         const ordLbl = document.querySelector('label[for="ord-contact"]');
-        if (ordLbl) ordLbl.textContent = tid === 'ai_site' ? 'Почта — для чека и связи по сайту' : 'Почта — для чека и ссылки на отчёт';
-        $('order-status').textContent = tid === 'ai_site' ? 'После оплаты напишем вам на почту в течение рабочего дня и начнём делать сайт.' : online ? 'Отчёт соберётся сам и откроется после оплаты, обычно за 1–2 минуты.' : 'Ответим на почту в течение рабочего дня.';
+        if (ordLbl) ordLbl.textContent = tid === 'ai_site' ? 'Почта — для чека и связи по сайту' : lead ? 'Куда ответить: почта или Telegram' : 'Почта — для чека и ссылки на отчёт';
+        const contactEl = $('ord-contact');
+        contactEl.type = lead ? 'text' : 'email';
+        contactEl.placeholder = lead ? 'name@mail.ru или @имя' : 'name@mail.ru';
+        $('ord-lead').classList.toggle('hidden', !lead);
+        $('ord-branches').required = lead;
+        $('ord-branches-label').textContent = tid === 'vip_5000' ? 'Сколько филиалов и в каких городах' : 'Какие точки проверить: ссылки или названия с городом';
+        $('ord-branches').placeholder = tid === 'vip_5000' ? 'Например: 12, Москва и Казань' : 'Через запятую, можно начать с одной';
+        // Полный отчёт без карточки — без половины про Карты. Говорим до оплаты, а не после
+        const noCard = tid === 'pro_950' && state.hasRunCheck && !pt.yandexUrl;
+        $('ord-card').classList.toggle('hidden', !noCard);
+        $('ord-yandex').value = '';
+        $('order-consent').innerHTML = lead
+          ? 'Нажимая «Оставить заявку», вы соглашаетесь с <a href="privacy.html" target="_blank">политикой обработки данных</a>.'
+          : 'Нажимая «Оплатить», вы принимаете <a href="oferta.html" target="_blank">оферту</a> и <a href="privacy.html" target="_blank">политику обработки данных</a>.';
+        $('order-status').textContent = tid === 'ai_site' ? 'После оплаты напишем вам на почту в течение рабочего дня и начнём делать сайт.' : online ? 'Отчёт соберётся сам и откроется после оплаты, обычно за 1–2 минуты.' : 'Сейчас платить не нужно. Ответим в течение рабочего дня.';
         const subBtn = $('order-submit');
         subBtn.disabled = false;
-        subBtn.textContent = online ? `Оплатить ${info.price.toLocaleString('ru-RU')} ₽` : 'Отправить заявку';
+        subBtn.textContent = online ? `Оплатить ${info.price.toLocaleString('ru-RU')} ₽` : 'Оставить заявку';
         ordBack.classList.remove('hidden');
+        setTimeout(() => (($('ord-point').value && !lead) ? contactEl : $('ord-point').value ? $('ord-branches') : $('ord-point')).focus(), 60);
         trackEvent('order_open', { plan: selectedPlan });
       });
     });
-    $('btn-close-order').addEventListener('click', () => ordBack.classList.add('hidden'));
-    ordBack.addEventListener('click', (e) => { if (e.target === ordBack) ordBack.classList.add('hidden'); });
+    $('btn-close-order').addEventListener('click', closeOrder);
+    ordBack.addEventListener('click', (e) => { if (e.target === ordBack) closeOrder(); });
+    // С клавиатуры: Esc закрывает, Tab не уходит за пределы окна
+    document.addEventListener('keydown', (e) => {
+      if (ordBack.classList.contains('hidden')) return;
+      if (e.key === 'Escape') { e.preventDefault(); closeOrder(); return; }
+      if (e.key !== 'Tab') return;
+      const f = [...ordBack.querySelectorAll('button, input, textarea, a[href]')].filter(x => !x.disabled && x.offsetParent);
+      const first = f[0], last = f[f.length - 1];
+      if (!ordBack.contains(document.activeElement)) { e.preventDefault(); first.focus(); }
+      else if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    });
     // Ссылка из отчёта «Заказать ИИ-сайт» (?plan=ai-site) сразу открывает окно оплаты
     if (new URLSearchParams(location.search).get('plan') === 'ai-site') {
       const aiBtn = document.querySelector('[data-order-plan^="ИИ-сайт"]');
@@ -1335,16 +1368,24 @@
         $('ord-point').focus();
         return;
       }
+      if (!online && !/^[^\s@]+@[^\s@]+\.[^\s@]+$|^@[a-z0-9_]{4,32}$|t\.me\/\+?[a-z0-9_-]{4,}/i.test(contact) && contact.replace(/\D/g, '').length < 10) {
+        stEl.textContent = 'Проверьте почту или Telegram: иначе мы не сможем ответить.';
+        $('ord-contact').focus();
+        return;
+      }
       const userEdited = Boolean(pointName && pointName !== ordInitialPoint);
       const yMatch = pointName.match(/https?:\/\/[^\s]*yandex\.[a-z]+\/[^\s,]+/i);
       const urlMatch = pointName.match(/https?:\/\/(?![^\s]*yandex\.)[^\s,]+/i);
-      const bareDom = !yMatch && !urlMatch ? pointName.match(/\b([a-z0-9][a-z0-9-]*\.(?:ru|рф|com|org|net|io|pro|su|moscow|spb\.ru))(?:\/[^\s,]*)?/i) : null;
+      const bareDom = !yMatch && !urlMatch ? pointName.match(/(?:^|[\s,(])([a-zа-яё0-9][a-zа-яё0-9.-]*\.(?:ru|рф|com|org|net|io|pro|su|moscow))(?:\/[^\s,]*)?/i) : null;
       const parsedYandex = yMatch ? yMatch[0] : '';
-      const parsedSite = urlMatch ? urlMatch[0] : (bareDom ? 'https://' + bareDom[0] : '');
+      const parsedSite = urlMatch ? urlMatch[0] : (bareDom ? 'https://' + bareDom[1] : '');
+      const cardUrl = ($('ord-yandex').value || '').trim().replace(/^(?!https?:\/\/)(?=\S)/i, 'https://');
       const payloadInput = userEdited
         ? {
             name: (parsedYandex || parsedSite) ? '' : pointName,
-            city: '',
+            // Человек вписал город в строку — отчёт будет про него
+            city: Cities.find(pointName.replace(/https?:\/\/\S+/g, ' '))[0] || '',
+            scope: '',
             district: '',
             niche: 'other',
             yandexUrl: parsedYandex,
@@ -1353,7 +1394,8 @@
           }
         : {
             name: pt.name || ((parsedYandex || parsedSite) ? '' : pointName),
-            city: pt.city || '',
+            city: pt.city,
+            scope: '',
             district: pt.district || '',
             niche: pt.niche || 'other',
             yandexUrl: pt.yandexUrl || parsedYandex,
@@ -1361,9 +1403,11 @@
             siteUrl: pt.siteUrl || parsedSite
           };
 
+      if (cardUrl && /yandex\./i.test(cardUrl)) payloadInput.yandexUrl = cardUrl;
+
       const restoreBtn = () => {
         subBtn.disabled = false;
-        subBtn.textContent = online ? `Оплатить ${info.price.toLocaleString('ru-RU')} ₽` : 'Отправить заявку';
+        subBtn.textContent = online ? `Оплатить ${info.price.toLocaleString('ru-RU')} ₽` : 'Оставить заявку';
       };
       subBtn.disabled = true;
       subBtn.textContent = online ? 'Переходим к оплате...' : 'Отправляем...';
@@ -1378,6 +1422,7 @@
               tariffId,
               contact,
               email: contact,
+              ...(online ? {} : { lead: { branches: $('ord-branches').value.trim(), comment: $('ord-comment').value.trim() } }),
               input: payloadInput
             })
           });
@@ -1397,8 +1442,8 @@
             restoreBtn();
             stEl.textContent = online
               ? 'Заказ сохранён, но платёжный шлюз временно не ответил — попробуйте ещё раз через минуту или напишите на hello@checkgeo.ru.'
-              : '✓ Заявка принята! Напишем на указанную почту в течение рабочего дня.';
-            if (!online) setTimeout(() => ordBack.classList.add('hidden'), 2000);
+              : `✓ Заявка у нас. Ответим в течение рабочего дня: ${contact}.`;
+            if (!online) { subBtn.disabled = true; subBtn.textContent = 'Заявка отправлена'; $('ord-comment').value = ''; }
             return;
           }
         } catch (_) {
