@@ -14,6 +14,7 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@600;700;800&family=Golos+Text:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" media="print" onload="this.media='all'">
   <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@600;700;800&family=Golos+Text:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap"></noscript>
   <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="ai-site.css">
 </head>
 <body>
   <!-- Автономный экран для клиента по QR (?review=...) -->
@@ -202,7 +203,7 @@
           <div class="lk-grid" id="locked-grid"></div>
           <div class="lk-cta">
             <button type="button" class="btn btn-primary" data-order-plan="Полный PRO-аудит Карты + ИИ (950 ₽ · 1 точка)">Открыть полный отчёт — 950 ₽ →</button>
-            <span class="hint">Окупается, если придёт хотя бы один новый клиент.</span>
+            <span class="hint">Разовая оплата. Отчёт придёт на почту за 1–2 минуты.</span>
           </div>
         </section>
 
@@ -449,13 +450,10 @@
       <!-- ТАРИФЫ (ВНИЗУ СТРАНИЦЫ) -->
       <section class="card no-print" id="pricing-section" style="margin-top:26px;">
         <div class="card-head" style="margin-bottom:8px;">
-          <div>
-            <span class="eyebrow">Тарифы · Разовая оплата, без подписки</span>
-            <h2 style="font-size:22px;">Проверить — 0 ₽ · Разбор 1 канала — 250 ₽ · Всё под ключ — 950 ₽</h2>
-          </div>
-          <a class="btn btn-outline btn-sm" href="./report.html?sample=demo-full" target="_blank" rel="noopener">Пример 950 ₽ ↗</a>
+          <h2 class="pr-title">Тарифы</h2>
+          <a class="btn btn-outline btn-sm" href="./report.html?sample=demo-full" target="_blank" rel="noopener">Пример отчёта ↗</a>
         </div>
-        <p class="hint">Уникально под вашу точку. Отчёт откроется на сайте и придёт ссылкой на почту за 1–2 минуты.</p>
+        <p class="pr-lead">Платите один раз, подписки нет. Отчёт собирается по вашему бизнесу за 1–2 минуты: откроется на сайте и придёт ссылкой на почту.</p>
 
         <div class="pricing-grid">
           <div class="plan-box">
@@ -468,7 +466,8 @@
               <li>Главные недочёты в карточке</li>
               <li>1 готовый пример ответа на отзыв</li>
             </ul>
-            <a class="btn btn-outline btn-sm" href="#hx" style="width:100%;">Проверить ↑</a>
+            <a class="btn btn-outline plan-btn" href="#hx">Проверить бесплатно</a>
+            <p class="plan-link">Без регистрации и карты</p>
           </div>
 
           <div class="plan-box">
@@ -481,12 +480,12 @@
               <li>Пошаговый план (7 шагов), чтобы пошло больше звонков и маршрутов</li>
               <li>5 вопросов для проверки вашего маркетолога или админа</li>
             </ul>
-            <button type="button" class="btn btn-outline btn-sm" style="width:100%;" data-order-plan="Рекомендации по 1 каналу (250 ₽ · 1 точка)">Оплатить 250 ₽</button>
-            <p class="hint" style="margin-top:6px;font-size:13px;"><a href="./report.html?sample=demo-maps" target="_blank" rel="noopener">Посмотреть пример 250 ₽ ↗</a></p>
+            <button type="button" class="btn btn-outline plan-btn" data-order-plan="Рекомендации по 1 каналу (250 ₽ · 1 точка)">Оплатить 250 ₽</button>
+            <p class="plan-link"><a href="./report.html?sample=demo-maps" target="_blank" rel="noopener">Посмотреть пример ↗</a></p>
           </div>
 
           <div class="plan-box featured">
-            <div class="plan-top"><span class="plan-tag">Всё под ключ · Карты + ИИ</span><span class="pill pill-pro">ХИТ</span></div>
+            <div class="plan-top"><span class="plan-tag">Всё под ключ · Карты + ИИ</span><span class="pill pill-pro">Советуем</span></div>
             <div class="plan-price">950 ₽</div>
             <p class="plan-desc">Оба разбора + готовые материалы «скопируй и вставь».</p>
             <ul class="plan-list">
@@ -496,15 +495,15 @@
               <li><b>Готовые материалы (только в 950 ₽):</b> ответы на все отзывы (до 15 шт.), картинка с QR-кодом на стойку + 3 фразы для администратора, прайс и ссылки для учёта заявок, «вопросы и ответы» и код для сайта</li>
               <li><b>План на 14 дней + кнопка «Переслать специалисту»</b>, отчёт в PDF и таблица</li>
             </ul>
-            <button type="button" class="btn btn-dark btn-sm" style="width:100%;" data-order-plan="Полный PRO-аудит Карты + ИИ (950 ₽ · 1 точка)">Оплатить 950 ₽</button>
-            <p class="hint" style="margin-top:6px;font-size:13px;"><a href="./report.html?sample=demo-full" target="_blank" rel="noopener">Посмотреть пример 950 ₽ ↗</a></p>
+            <button type="button" class="btn btn-primary plan-btn" data-order-plan="Полный PRO-аудит Карты + ИИ (950 ₽ · 1 точка)">Оплатить 950 ₽</button>
+            <p class="plan-link"><a href="./report.html?sample=demo-full" target="_blank" rel="noopener">Посмотреть пример ↗</a></p>
           </div>
         </div>
 
         <ol class="pay-steps">
           <li><b>Выберите отчёт</b> и нажмите «Оплатить»</li>
           <li><b>Оплатите картой</b> на защищённой странице ЮKassa — чек придёт на почту</li>
-          <li><b>Отчёт соберётся сам</b> и откроется на сайте, обычно за несколько минут</li>
+          <li><b>Отчёт соберётся сам</b> и откроется на сайте, обычно за 1–2 минуты</li>
         </ol>
         <p class="hint pay-legal">Разовая оплата, без подписки. Исполнитель — ИП Старовойтов А. А. Условия и возврат — в <a href="oferta.html">оферте</a>.</p>
 
@@ -527,21 +526,32 @@
 
         <div class="vip-box">
           <div>
-            <span class="pill" style="background:rgba(255,255,255,0.1);border-color:rgba(255,255,255,0.2);color:#FFFFFF;margin-bottom:6px;">Для сетей · от 5 000 ₽ в месяц</span>
-            <h3 style="font-size:18px;color:#FFFFFF;">Присмотр за всеми точками каждый месяц</h3>
+            <span class="vip-tag">Для сетей · от 5 000 ₽ в месяц</span>
+            <h3 style="font-size:18px;">Присмотр за всеми точками каждый месяц</h3>
             <p>Каждый месяц замеряем ваши точки в Картах и нейросетях, показываем, что изменилось, и присылаем задачи команде.</p>
           </div>
-          <button type="button" class="btn btn-primary btn-sm" data-order-plan="VIP Корпоративный мониторинг (от 5 000 ₽/мес)">Обсудить пилот →</button>
+          <button type="button" class="btn btn-outline btn-sm" data-order-plan="VIP Корпоративный мониторинг (от 5 000 ₽/мес)">Обсудить пилот →</button>
         </div>
-        <div class="card" id="ai-site" style="margin-top:14px;display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap;border:2px solid #111315;">
-          <div style="min-width:0;flex:1 1 320px;">
-            <span class="pill" style="margin-bottom:6px;">Новое · ИИ-сайт</span>
-            <h3 style="font-size:18px;">Сайт, который нейросети легко читают и советуют</h3>
-            <p class="hint" style="margin-top:4px;">Сделаем ИИ-версию вашего сайта: текст виден поисковым ботам без скриптов, разметка Schema.org, цены таблицей, ответы на вопросы клиентов. Разместим у себя, добавим в Яндекс и Bing и каждый месяц обновляем под вопросы, которые клиенты задают нейросетям.</p>
-            <p style="margin-top:8px;font-weight:700;">5 500 ₽ — создание и первый месяц · со второго месяца 2 500 ₽ — размещение и обновления</p>
+      </section>
+
+      <!-- ИИ-сайт: самостоятельное предложение после тарифов. Сцена — ai-site.js, стили — ai-site.css -->
+      <section class="as as-kart no-print" id="ai-site">
+        <div class="as-text">
+          <span class="as-tag">ИИ-сайт под ключ</span>
+          <h2>Сайт, который нейросети легко читают</h2>
+          <p class="as-lead">Человек спрашивает у нейросети, куда пойти. Она отвечает словами с тех сайтов, которые смогла прочитать. Соберём такой сайт для вас.</p>
+          <ul class="as-list">
+            <li>Услуги, цены и адрес написаны текстом, а не спрятаны в картинках</li>
+            <li>Есть короткие ответы на вопросы, которые ваши клиенты задают нейросетям</li>
+            <li>Размещаем у себя, добавляем в Яндекс и Bing, обновляем каждый месяц</li>
+          </ul>
+          <div class="as-buy">
+            <button type="button" class="as-btn" data-order-plan="ИИ-сайт (5 500 ₽ + 2 500 ₽/мес)">Заказать ИИ-сайт</button>
+            <p class="as-price"><b>5 500 ₽</b><span>создание и первый месяц,<br>дальше 2 500 ₽ в месяц</span></p>
           </div>
-          <button type="button" class="btn btn-dark btn-sm" data-order-plan="ИИ-сайт (5 500 ₽ + 2 500 ₽/мес)">Заказать за 5 500 ₽ →</button>
         </div>
+        <div class="as-scene" data-ai-scene role="img" aria-label="Пример: сайт клиники собирается из блоков, нейросеть читает его и называет клинику в ответе, с ценой, адресом и часами работы"></div>
+        <p class="as-note">Клиника для примера. Что ответить, решает сама нейросеть.</p>
       </section>
 
       <!-- Модалка быстрого заказа -->
@@ -589,5 +599,6 @@
   <script src="data.js"></script>
   <script src="engine.js"></script>
   <script src="app.js"></script>
+  <script src="ai-site.js"></script>
 </body>
 </html>

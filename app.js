@@ -548,7 +548,12 @@
             if (myCats.size && leadCats.length) pt.rubricMatchesLeaders = leadCats.some(c => myCats.has(c)) || [...myCats].some(c => leadCats.includes(c));
             pt.rubricMeasured = !!(myCats.size && leadCats.length);
             const own = (mv.brandCards || []).filter(c => c.sameNiche);
-            if (own.length >= 2) pt.brandSplit = { cards: own.length, ratingCount: mv.brandTotals.ratingCount, reviewCount: mv.brandTotals.reviewCount, list: own.slice(0, 6).map(c => `«${c.title}» (${String(c.address || '').replace(/^Москва,\s*/, '')}) — ${c.rating ? c.rating.toFixed(1) : 'без рейтинга'}, ${c.ratingCount || 0} ${plural(c.ratingCount || 0, 'оценка', 'оценки', 'оценок')}`) };
+            // Несколько карточек у сети — норма. Ошибка — две на один адрес или разные названия (так же считает платный отчёт)
+            const ckey = x => String(x || '').toLowerCase().replace(/ё/g, 'е').replace(/[^a-zа-я0-9]+/g, ' ').trim();
+            const ownAddrs = own.map(c => ckey(c.address)).filter(Boolean);
+            const sameAddr = new Set(ownAddrs).size < ownAddrs.length;
+            const namesDiffer = new Set(own.map(c => ckey(c.title))).size > 1;
+            if (own.length >= 2 && (sameAddr || namesDiffer)) pt.brandSplit = { sameAddr, cards: own.length, ratingCount: mv.brandTotals.ratingCount, reviewCount: mv.brandTotals.reviewCount, list: own.slice(0, 6).map(c => `«${c.title}» (${String(c.address || '').replace(/^Москва,\s*/, '')}) — ${c.rating ? c.rating.toFixed(1) : 'без рейтинга'}, ${c.ratingCount || 0} ${plural(c.ratingCount || 0, 'оценка', 'оценки', 'оценок')}`) };
             else pt.brandSplit = null;
             const best = okR.filter(r => r.position).sort((a, b) => a.position - b.position)[0];
             if (best) chips.push(`✓ В выдаче Карт «${best.query}»: ${best.position}-е место`);
@@ -728,7 +733,7 @@
     if (pt.napConflict) items.push('<b>Где ещё расходятся телефон и адрес</b>: сайт, Яндекс, 2ГИС, Zoon — и что куда вписать.');
     if (pt.lookupOk && pt.reviewsCount > 0) items.push(`<b>Разбор ваших ${pt.reviewsCount} отзывов</b>: о чём клиенты пишут, о чём молчат и что попросить написать, чтобы вас советовали нейросети.`);
     items.push('<b>Кого Алиса и ChatGPT советуют вместо вас</b> по запросам вашего района — и с каких сайтов берут ответы.');
-    if (pt.brandSplit) items.push(`<b>Что делать с ${pt.brandSplit.cards} карточками бренда</b>: какую оставить главной, что закрыть, как не потерять отзывы.`);
+    if (pt.brandSplit) items.push(pt.brandSplit.sameAddr ? '<b>Что делать с двойной карточкой</b>: какую оставить, что закрыть и как не потерять отзывы.' : `<b>Как назвать ${pt.brandSplit.cards} карточки бренда</b>, чтобы клиент и нейросеть видели одну компанию.`);
     if (pt.reviewSpike) items.push('<b>Как собирать отзывы ровно</b>, чтобы Яндекс не скрывал их как пачку.');
     items.push('<b>Готовые файлы</b>: QR-стенд для отзывов, тексты для администратора, ссылка с UTM, план на 14 дней.');
     const ready = pt.lookupOk || unans || pt.napConflict;
@@ -1288,7 +1293,9 @@
         const tid = planToTariff(selectedPlan);
         const info = TARIFF_INFO[tid];
         const online = !!info && info.online;
-        $('order-eyebrow').textContent = online ? 'Оплата отчёта' : 'Заявка';
+        $('order-eyebrow').textContent = tid === 'ai_site' ? 'Заказ сайта' : online ? 'Оплата отчёта' : 'Заявка';
+        const ptLbl = document.querySelector('label[for="ord-point"]');
+        if (ptLbl) ptLbl.textContent = tid === 'ai_site' ? 'Ваш сайт сейчас или название компании' : 'Ваша точка — ссылка на Яндекс Карты, сайт или название с городом';
         $('order-title').textContent = info ? info.title : selectedPlan;
         $('order-plan-label').textContent = info ? info.desc : '';
         $('order-price').innerHTML = info && info.price ? `${info.price.toLocaleString('ru-RU')} ₽ <span>${info.monthly ? `создание и первый месяц · дальше ${info.monthly.toLocaleString('ru-RU')} ₽ в месяц` : online ? 'разово, без подписки · 1 точка' : ''}</span>` : '';
